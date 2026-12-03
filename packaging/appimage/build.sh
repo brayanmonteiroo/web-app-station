@@ -396,8 +396,11 @@ for need in \
   libQt6WaylandClient.so.6 \
   libQt6XcbQpa.so.6 \
   libKF6I18n.so.6 \
+  libKF6I18nQml.so.6 \
   libKF6CoreAddons.so.6 \
   libKF6ConfigCore.so.6 \
+  libKirigami.so.6 \
+  libKirigamiPlatform.so.6 \
   libKirigamiControls.so.6 \
   libjpeg.so.62 \
   libxkbcommon-x11.so.0
@@ -413,8 +416,14 @@ if [[ ! -e "$APPDIR/usr/lib/libQt6QuickControls2Fusion.so.6" ]]; then
   echo "Erro: libQt6QuickControls2Fusion.so.6 ausente após restore (estilo Fusion)." >&2
   exit 1
 fi
-if [[ ! -e "$APPDIR/usr/lib/libKirigamiControls.so.6" ]]; then
-  echo "Erro: libKirigamiControls.so.6 ausente após restore (QML Kirigami)." >&2
+# KF 6.13+ (Fedora 40): libKirigami + Platform. Builds antigas tinham Controls.
+if [[ ! -e "$APPDIR/usr/lib/libKirigami.so.6" \
+   && ! -e "$APPDIR/usr/lib/libKirigamiControls.so.6" ]]; then
+  echo "Erro: libKirigami.so.6 / libKirigamiControls.so.6 ausente após restore." >&2
+  exit 1
+fi
+if [[ ! -e "$APPDIR/usr/lib/libKirigamiPlatform.so.6" ]]; then
+  echo "Erro: libKirigamiPlatform.so.6 ausente após restore (QML Kirigami)." >&2
   exit 1
 fi
 
@@ -480,12 +489,18 @@ for name in sorted(os.listdir(root)):
 for req in (
     "libQt6Core.so.6",
     "libQt6QuickControls2Fusion.so.6",
-    "libKirigamiControls.so.6",
+    "libKirigamiPlatform.so.6",
     "libjpeg.so.62",
 ):
     if not os.path.exists(os.path.join(root, req)):
         print(f"MISSING {req}", file=sys.stderr)
         failed = True
+if not (
+    os.path.exists(os.path.join(root, "libKirigami.so.6"))
+    or os.path.exists(os.path.join(root, "libKirigamiControls.so.6"))
+):
+    print("MISSING libKirigami.so.6 (ou libKirigamiControls.so.6)", file=sys.stderr)
+    failed = True
 
 sys.exit(1 if failed else 0)
 PY
@@ -515,8 +530,11 @@ libs = [
     "libQt6QuickTemplates2.so.6",
     "libQt6Svg.so.6",
     "libKF6I18n.so.6",
+    "libKF6I18nQml.so.6",
     "libKF6CoreAddons.so.6",
     "libKF6ConfigCore.so.6",
+    "libKirigami.so.6",
+    "libKirigamiPlatform.so.6",
     "libKirigamiControls.so.6",
     "libjpeg.so.62",
     "libxkbcommon-x11.so.0",
@@ -532,9 +550,11 @@ required = {
     "libKF6I18n.so.6",
     "libKF6CoreAddons.so.6",
     "libKF6ConfigCore.so.6",
-    "libKirigamiControls.so.6",
+    "libKirigamiPlatform.so.6",
     "libjpeg.so.62",
 }
+# KF 6.13+: libKirigami; builds KF novas podem ainda ter Controls.
+kirigami_ok = False
 for name in libs:
     path = os.path.join(root, name)
     if not os.path.exists(path):
@@ -545,6 +565,11 @@ for name in libs:
         continue
     print(f"load {name}")
     ctypes.CDLL(path, mode=ctypes.RTLD_GLOBAL)
+    if name in ("libKirigami.so.6", "libKirigamiControls.so.6"):
+        kirigami_ok = True
+if not kirigami_ok:
+    print("MISSING libKirigami.so.6 (ou libKirigamiControls.so.6)", file=sys.stderr)
+    sys.exit(1)
 print("dlopen OK (Qt/KF/Kirigami/jpeg)")
 PY
   then

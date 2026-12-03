@@ -196,7 +196,7 @@ jobs:
           for req in (
               "libQt6Core.so.6",
               "libQt6QuickControls2Fusion.so.6",
-              "libKirigamiControls.so.6",
+              "libKirigamiPlatform.so.6",
               "libjpeg.so.62",
           ):
               link = os.path.join(root, req)
@@ -207,6 +207,19 @@ jobs:
               path = resolve(link)
               print(f"load {req}")
               ctypes.CDLL(path, mode=ctypes.RTLD_GLOBAL)
+          # KF 6.13+ (F40): libKirigami; KF mais novo pode ter Controls.
+          kiri = None
+          for cand in ("libKirigami.so.6", "libKirigamiControls.so.6"):
+              link = os.path.join(root, cand)
+              if os.path.exists(link):
+                  kiri = cand
+                  break
+          if not kiri:
+              print("MISSING libKirigami.so.6 (ou libKirigamiControls.so.6)", file=sys.stderr)
+              failed = True
+          else:
+              print(f"load {kiri}")
+              ctypes.CDLL(resolve(os.path.join(root, kiri)), mode=ctypes.RTLD_GLOBAL)
 
           if failed:
               sys.exit(1)
