@@ -41,6 +41,25 @@ private Q_SLOTS:
         QVERIFY(content.contains(QStringLiteral("ParamUtils")));
         QVERIFY(content.contains(QStringLiteral("--start-maximized")));
     }
+
+    void main_has_appearance_menu()
+    {
+        QFile f(QStringLiteral(SOURCE_DIR "/src/qml/Main.qml"));
+        QVERIFY(f.open(QIODevice::ReadOnly | QIODevice::Text));
+        const QString content = QString::fromUtf8(f.readAll());
+        QVERIFY(content.contains(QStringLiteral("i18n(\"Aparência\")")));
+        QVERIFY(content.contains(QStringLiteral("themeService.setAppearance")));
+        QVERIFY(content.contains(QStringLiteral("i18n(\"Claro\")")));
+        QVERIFY(content.contains(QStringLiteral("i18n(\"Escuro\")")));
+    }
+
+    void desktop_has_startup_wmclass()
+    {
+        QFile f(QStringLiteral(SOURCE_DIR "/org.kde.webappstation.desktop"));
+        QVERIFY(f.open(QIODevice::ReadOnly | QIODevice::Text));
+        const QString content = QString::fromUtf8(f.readAll());
+        QVERIFY(content.contains(QStringLiteral("StartupWMClass=webappstation")));
+    }
 };
 
 QTEST_GUILESS_MAIN(TstQmlSources)

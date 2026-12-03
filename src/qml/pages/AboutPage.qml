@@ -10,7 +10,7 @@ Kirigami.ScrollablePage {
     actions: [
         Kirigami.Action {
             text: i18n("Voltar")
-            icon.name: "go-previous"
+            icon.name: "go-previous-symbolic"
             onTriggered: pageStack.pop()
         }
     ]

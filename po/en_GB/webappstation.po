@@ -32,6 +32,9 @@ msgstr "Quit"
 msgid "Idioma"
 msgstr "Language"
 
+msgid "Aparência"
+msgstr "Appearance"
+
 msgid "Português"
 msgstr "Portuguese"
 
@@ -40,6 +43,12 @@ msgstr "English"
 
 msgid "Sistema"
 msgstr "System"
+
+msgid "Claro"
+msgstr "Light"
+
+msgid "Escuro"
+msgstr "Dark"
 
 msgid "Reinicie o aplicativo para aplicar o idioma."
 msgstr "Restart the application to apply the language."

@@ -21,7 +21,7 @@ Kirigami.ScrollablePage {
     actions: [
         Kirigami.Action {
             text: i18n("Cancelar")
-            icon.name: "dialog-cancel"
+            icon.name: "dialog-cancel-symbolic"
             onTriggered: pageStack.pop()
         }
     ]

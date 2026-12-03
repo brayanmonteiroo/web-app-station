@@ -10,6 +10,7 @@
 #include <QCoreApplication>
 #include <QDir>
 #include <QFile>
+#include <QGuiApplication>
 #include <QIcon>
 #include <QQmlApplicationEngine>
 #include <QQmlContext>
@@ -90,6 +91,10 @@ int main(int argc, char *argv[])
     // Estilo único DE-agnóstico (sem org.kde.desktop / Plasma).
     QQuickStyle::setStyle(QStringLiteral("Fusion"));
 
+    // Associa janela ↔ .desktop no GNOME/Wayland (ícone da dock).
+    QGuiApplication::setDesktopFileName(
+        QStringLiteral("org.kde.webappstation"));
+
     const QString iconPath = bundledAppIconPath();
     if (!iconPath.isEmpty()) {
         QApplication::setWindowIcon(QIcon(iconPath));
@@ -101,6 +106,8 @@ int main(int argc, char *argv[])
 
     QQmlApplicationEngine engine;
     auto *controller = new AppController(&app);
+    // Paleta Fusion dark/light antes do QML (portal / preferência).
+    controller->themeService()->apply();
     KLocalization::setupLocalizedContext(&engine);
     engine.rootContext()->setContextProperty(QStringLiteral("App"), controller);
 

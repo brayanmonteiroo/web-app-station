@@ -11,14 +11,14 @@ Kirigami.Page {
     actions: [
         Kirigami.Action {
             text: i18n("Atualizações")
-            icon.name: "system-software-update"
+            icon.name: "system-software-update-symbolic"
             visible: App.updateService.appImage && !App.updateService.updatesDisabled()
             enabled: !App.updateService.busy
             onTriggered: App.updateService.checkAndApply(true)
         },
         Kirigami.Action {
             text: i18n("Adicionar")
-            icon.name: "list-add"
+            icon.name: "list-add-symbolic"
             shortcut: "Ctrl+N"
             enabled: App.hasBrowsers
             tooltip: App.hasBrowsers ? i18n("Adicionar um novo aplicativo web")
@@ -30,7 +30,7 @@ Kirigami.Page {
         },
         Kirigami.Action {
             text: i18n("Editar")
-            icon.name: "document-edit"
+            icon.name: "document-edit-symbolic"
             shortcut: "Ctrl+E"
             enabled: list.currentIndex >= 0
             onTriggered: pageStack.push(Qt.createComponent("org.kde.webappstation", "WebAppEditorPage"), {
@@ -40,14 +40,14 @@ Kirigami.Page {
         },
         Kirigami.Action {
             text: i18n("Remover")
-            icon.name: "edit-delete"
+            icon.name: "edit-delete-symbolic"
             shortcut: "Ctrl+D"
             enabled: list.currentIndex >= 0
             onTriggered: deleteDialog.open()
         },
         Kirigami.Action {
             text: i18n("Abrir")
-            icon.name: "media-playback-start"
+            icon.name: "media-playback-start-symbolic"
             enabled: list.currentIndex >= 0
             onTriggered: App.launchWebApp(list.currentIndex)
         }
@@ -123,7 +123,7 @@ Kirigami.Page {
             : i18n("Nenhum navegador suportado foi detectado.")
         helpfulAction: Kirigami.Action {
             text: i18n("Adicionar")
-            icon.name: "list-add"
+            icon.name: "list-add-symbolic"
             enabled: App.hasBrowsers
             onTriggered: pageStack.push(Qt.createComponent("org.kde.webappstation", "WebAppEditorPage"), {
                 editMode: false,

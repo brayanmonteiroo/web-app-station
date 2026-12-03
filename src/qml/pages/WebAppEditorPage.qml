@@ -72,13 +72,13 @@ Kirigami.ScrollablePage {
     actions: [
         Kirigami.Action {
             text: i18n("Salvar")
-            icon.name: "dialog-ok"
+            icon.name: "dialog-ok-symbolic"
             enabled: nameField.text.trim().length > 0 && urlField.text.trim().length > 0
             onTriggered: page.save()
         },
         Kirigami.Action {
             text: i18n("Cancelar")
-            icon.name: "dialog-cancel"
+            icon.name: "dialog-cancel-symbolic"
             onTriggered: pageStack.pop()
         }
     ]

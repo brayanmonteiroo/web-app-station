@@ -46,6 +46,9 @@ private Q_SLOTS:
         QCOMPARE(i18n("Adicionar aplicativo web"),
                  QStringLiteral("Add a new web app"));
         QCOMPARE(i18n("Idioma"), QStringLiteral("Language"));
+        QCOMPARE(i18n("Aparência"), QStringLiteral("Appearance"));
+        QCOMPARE(i18n("Claro"), QStringLiteral("Light"));
+        QCOMPARE(i18n("Escuro"), QStringLiteral("Dark"));
         QCOMPARE(i18n("Atualizações"), QStringLiteral("Updates"));
         QCOMPARE(i18n("Sair"), QStringLiteral("Quit"));
     }

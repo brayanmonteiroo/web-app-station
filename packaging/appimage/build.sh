@@ -56,15 +56,22 @@ DESTDIR="$APPDIR" cmake --install build
 
 mkdir -p "$APPDIR/usr/share/applications" \
   "$APPDIR/usr/share/icons/hicolor/scalable/apps" \
-  "$APPDIR/usr/share/icons/hicolor/256x256/apps"
+  "$APPDIR/usr/share/icons/hicolor/256x256/apps" \
+  "$APPDIR/usr/share/icons/hicolor/48x48/apps"
 cp -f "$DESKTOP" "$APPDIR/usr/share/applications/"
 cp -f "$ICON" "$APPDIR/usr/share/icons/hicolor/scalable/apps/${APP_ID}.svg"
 if [[ -f "$ICON_PNG" ]]; then
   cp -f "$ICON_PNG" "$APPDIR/usr/share/icons/hicolor/256x256/apps/${APP_ID}.png"
+  # GNOME/dock: PNG em 48x48 + .DirIcon raster (SVG nem sempre resolve).
+  cp -f "$ICON_PNG" "$APPDIR/usr/share/icons/hicolor/48x48/apps/${APP_ID}.png"
 fi
 ln -sfn "usr/share/applications/${APP_ID}.desktop" "$APPDIR/${APP_ID}.desktop"
 ln -sfn "usr/share/icons/hicolor/scalable/apps/${APP_ID}.svg" "$APPDIR/${APP_ID}.svg"
-ln -sfn "usr/share/icons/hicolor/scalable/apps/${APP_ID}.svg" "$APPDIR/.DirIcon"
+if [[ -f "$APPDIR/usr/share/icons/hicolor/256x256/apps/${APP_ID}.png" ]]; then
+  ln -sfn "usr/share/icons/hicolor/256x256/apps/${APP_ID}.png" "$APPDIR/.DirIcon"
+else
+  ln -sfn "usr/share/icons/hicolor/scalable/apps/${APP_ID}.svg" "$APPDIR/.DirIcon"
+fi
 
 mkdir -p "$APPDIR/usr/share/webappstation"
 cp -a "$ROOT/resources/firefox" "$APPDIR/usr/share/webappstation/"
@@ -253,11 +260,14 @@ for icondir in /usr/share/icons/breeze /usr/share/icons/breeze-dark \
   fi
 done
 # Garante o ícone do app mesmo se hicolor do sistema sobrescrever parcialmente.
+# Gear Lever / GNOME usam StartupWMClass=webappstation + estes PNGs do AppDir.
 mkdir -p "$APPDIR/usr/share/icons/hicolor/scalable/apps" \
-  "$APPDIR/usr/share/icons/hicolor/256x256/apps"
+  "$APPDIR/usr/share/icons/hicolor/256x256/apps" \
+  "$APPDIR/usr/share/icons/hicolor/48x48/apps"
 cp -f "$ICON" "$APPDIR/usr/share/icons/hicolor/scalable/apps/${APP_ID}.svg"
 if [[ -f "$ICON_PNG" ]]; then
   cp -f "$ICON_PNG" "$APPDIR/usr/share/icons/hicolor/256x256/apps/${APP_ID}.png"
+  cp -f "$ICON_PNG" "$APPDIR/usr/share/icons/hicolor/48x48/apps/${APP_ID}.png"
 fi
 
 # Fallback: se linuxdeploy não empacotou Qt, copia à força.

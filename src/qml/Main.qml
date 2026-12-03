@@ -24,7 +24,7 @@ Kirigami.ApplicationWindow {
         actions: [
             Kirigami.Action {
                 text: i18n("Idioma")
-                icon.name: "preferences-desktop-locale"
+                icon.name: "preferences-desktop-locale-symbolic"
                 Kirigami.Action {
                     text: i18n("Português")
                     checkable: true
@@ -54,20 +54,42 @@ Kirigami.ApplicationWindow {
                 }
             },
             Kirigami.Action {
+                text: i18n("Aparência")
+                icon.name: "preferences-desktop-theme-symbolic"
+                Kirigami.Action {
+                    text: i18n("Sistema")
+                    checkable: true
+                    checked: App.themeService.appearance === "system"
+                    onTriggered: App.themeService.setAppearance("system")
+                }
+                Kirigami.Action {
+                    text: i18n("Claro")
+                    checkable: true
+                    checked: App.themeService.appearance === "light"
+                    onTriggered: App.themeService.setAppearance("light")
+                }
+                Kirigami.Action {
+                    text: i18n("Escuro")
+                    checkable: true
+                    checked: App.themeService.appearance === "dark"
+                    onTriggered: App.themeService.setAppearance("dark")
+                }
+            },
+            Kirigami.Action {
                 text: i18n("Atalhos de teclado")
-                icon.name: "configure-shortcuts"
+                icon.name: "configure-shortcuts-symbolic"
                 shortcut: "Ctrl+K"
                 onTriggered: root.pageStack.push(Qt.createComponent("org.kde.webappstation", "ShortcutsPage"))
             },
             Kirigami.Action {
                 text: i18n("Sobre")
-                icon.name: "help-about"
+                icon.name: "help-about-symbolic"
                 shortcut: "F1"
                 onTriggered: root.pageStack.push(Qt.createComponent("org.kde.webappstation", "AboutPage"))
             },
             Kirigami.Action {
                 text: i18n("Sair")
-                icon.name: "application-exit"
+                icon.name: "application-exit-symbolic"
                 shortcut: "Ctrl+Q"
                 onTriggered: Qt.quit()
             }

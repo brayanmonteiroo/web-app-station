@@ -1,15 +1,13 @@
 // SPDX-License-Identifier: MIT
 #include "LocaleService.h"
 
+#include "UiConfig.h"
+
 #include <KLocalizedString>
 
 #include <QCoreApplication>
 #include <QDir>
-#include <QFile>
-#include <QFileInfo>
 #include <QProcess>
-#include <QStandardPaths>
-#include <QTextStream>
 
 #include <clocale>
 
@@ -103,40 +101,18 @@ void LocaleService::finishI18nSetup()
 
 QString LocaleService::configPath()
 {
-    if (qEnvironmentVariableIsSet("WEBAPPSTATION_CONFIG_DIR")) {
-        return QDir(qEnvironmentVariable("WEBAPPSTATION_CONFIG_DIR"))
-            .filePath(QStringLiteral("ui.conf"));
-    }
-    return QDir(QStandardPaths::writableLocation(QStandardPaths::ConfigLocation))
-        .filePath(QStringLiteral("webappstation/ui.conf"));
+    return UiConfig::configPath();
 }
 
 QString LocaleService::loadLanguageCode()
 {
-    QFile file(configPath());
-    if (!file.open(QIODevice::ReadOnly | QIODevice::Text)) {
-        return QStringLiteral("system");
-    }
-    QTextStream in(&file);
-    while (!in.atEnd()) {
-        const QString line = in.readLine().trimmed();
-        if (line.startsWith(QStringLiteral("language="))) {
-            return normalizeCode(line.mid(9));
-        }
-    }
-    return QStringLiteral("system");
+    return normalizeCode(
+        UiConfig::readKey(QStringLiteral("language"), QStringLiteral("system")));
 }
 
 void LocaleService::saveLanguageCode(const QString &code)
 {
-    const QString path = configPath();
-    QDir().mkpath(QFileInfo(path).absolutePath());
-    QFile file(path);
-    if (!file.open(QIODevice::WriteOnly | QIODevice::Text)) {
-        return;
-    }
-    QTextStream out(&file);
-    out << "language=" << normalizeCode(code) << '\n';
+    UiConfig::writeKey(QStringLiteral("language"), normalizeCode(code));
 }
 
 void LocaleService::applyLanguageEnv(const QString &code)

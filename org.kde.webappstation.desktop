@@ -13,3 +13,4 @@ Keywords=webapp;navegador;ssb;browser;aplicativos;
 Keywords[en]=webapp;browser;ssb;
 Terminal=false
 StartupNotify=true
+StartupWMClass=webappstation

@@ -109,6 +109,7 @@ AppController::AppController(QObject *parent)
     , m_favicon(new FaviconService(this))
     , m_update(new UpdateService(this))
     , m_locale(new LocaleService(this))
+    , m_theme(new ThemeService(this))
 {
     reloadBrowsers();
 }

@@ -3,6 +3,7 @@
 
 #include "FaviconService.h"
 #include "LocaleService.h"
+#include "ThemeService.h"
 #include "UpdateService.h"
 #include "WebAppManager.h"
 
@@ -56,6 +57,7 @@ class AppController : public QObject
     Q_PROPERTY(FaviconService *faviconService READ faviconService CONSTANT)
     Q_PROPERTY(UpdateService *updateService READ updateService CONSTANT)
     Q_PROPERTY(LocaleService *localeService READ localeService CONSTANT)
+    Q_PROPERTY(ThemeService *themeService READ themeService CONSTANT)
     Q_PROPERTY(QString version READ version CONSTANT)
     Q_PROPERTY(QVariantList browsers READ browsers NOTIFY browsersChanged)
     Q_PROPERTY(QVariantList categories READ categories CONSTANT)
@@ -69,6 +71,7 @@ public:
     FaviconService *faviconService() const { return m_favicon; }
     UpdateService *updateService() const { return m_update; }
     LocaleService *localeService() const { return m_locale; }
+    ThemeService *themeService() const { return m_theme; }
     QString version() const
     {
         return QStringLiteral(WEBAPPSTATION_VERSION);
@@ -101,6 +104,7 @@ private:
     FaviconService *m_favicon = nullptr;
     UpdateService *m_update = nullptr;
     LocaleService *m_locale = nullptr;
+    ThemeService *m_theme = nullptr;
     QVariantList m_browsers;
     QList<Browser> m_browserObjects;
     QString m_statusMessage;

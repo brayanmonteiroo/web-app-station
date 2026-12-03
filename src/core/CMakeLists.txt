@@ -15,6 +15,10 @@ add_library(webappstation-core STATIC
     Paths.h
     ProfileService.cpp
     ProfileService.h
+    ThemeService.cpp
+    ThemeService.h
+    UiConfig.cpp
+    UiConfig.h
     UpdateService.cpp
     UpdateService.h
     WebApp.cpp
@@ -32,6 +36,7 @@ target_link_libraries(webappstation-core
     PUBLIC
         Qt6::Core
         Qt6::Gui
+        Qt6::DBus
         Qt6::Network
         Qt6::Concurrent
         KF6::CoreAddons
