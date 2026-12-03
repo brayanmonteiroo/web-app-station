@@ -40,6 +40,18 @@ target_sources(webappstation
         main.cpp
 )
 
+# Ícone no binário: Wayland/Plasma cai no ícone genérico se o tema não
+# tiver org.kde.webappstation (comum ao rodar do build/ ou AppImage).
+set(_app_icon_png "${CMAKE_SOURCE_DIR}/resources/icons/org.kde.webappstation.png")
+set_source_files_properties("${_app_icon_png}" PROPERTIES
+    QT_RESOURCE_ALIAS "org.kde.webappstation.png"
+)
+qt_add_resources(webappstation "app_icons"
+    PREFIX "/icons"
+    FILES
+        "${_app_icon_png}"
+)
+
 ecm_target_qml_sources(webappstation
     SOURCES
         qml/Main.qml

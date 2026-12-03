@@ -15,6 +15,7 @@
 #include <QQmlApplicationEngine>
 #include <QQmlContext>
 #include <QQuickStyle>
+#include <QQuickWindow>
 #include <QStandardPaths>
 
 namespace {
@@ -64,6 +65,41 @@ QString bundledAppIconPath()
     return {};
 }
 
+QIcon applicationIcon()
+{
+    // 1) PNG empacotado no binário (sempre disponível).
+    const QIcon embedded(QStringLiteral(":/icons/org.kde.webappstation.png"));
+    if (!embedded.isNull()) {
+        return embedded;
+    }
+    // 2) Ficheiro no AppDir / prefixo de install.
+    const QString path = bundledAppIconPath();
+    if (!path.isEmpty()) {
+        return QIcon(path);
+    }
+    // 3) Tema do sistema.
+    return QIcon::fromTheme(
+        QStringLiteral("org.kde.webappstation"),
+        QIcon::fromTheme(QStringLiteral("applications-internet")));
+}
+
+void prependAppDirIconThemePath()
+{
+    if (!qEnvironmentVariableIsSet("APPDIR")) {
+        return;
+    }
+    const QString appIcons = QDir(qEnvironmentVariable("APPDIR"))
+                                 .filePath(QStringLiteral("usr/share/icons"));
+    if (!QDir(appIcons).exists()) {
+        return;
+    }
+    QStringList paths = QIcon::themeSearchPaths();
+    if (!paths.contains(appIcons)) {
+        paths.prepend(appIcons);
+        QIcon::setThemeSearchPaths(paths);
+    }
+}
+
 } // namespace
 
 int main(int argc, char *argv[])
@@ -71,9 +107,15 @@ int main(int argc, char *argv[])
     // Preferência de idioma antes do domínio KI18n / QApplication i18n.
     LocaleService::applyFromConfigEarly();
 
+    // Wayland app_id ↔ .desktop (antes do QApplication, exigência Qt).
+    QGuiApplication::setDesktopFileName(
+        QStringLiteral("org.kde.webappstation"));
+
     QApplication app(argc, argv);
     KLocalizedString::setApplicationDomain("webappstation");
     LocaleService::finishI18nSetup();
+
+    prependAppDirIconThemePath();
 
     KAboutData about(
         QStringLiteral("webappstation"),
@@ -86,23 +128,17 @@ int main(int argc, char *argv[])
                     QStringLiteral("https://github.com/brayanmonteiroo"));
     about.setHomepage(
         QStringLiteral("https://github.com/brayanmonteiroo/web-app-station"));
+    about.setDesktopFileName(QStringLiteral("org.kde.webappstation"));
     KAboutData::setApplicationData(about);
+    // setApplicationData pode reaplicar o nome; reforça o app_id Wayland.
+    QGuiApplication::setDesktopFileName(
+        QStringLiteral("org.kde.webappstation"));
 
     // Estilo único DE-agnóstico (sem org.kde.desktop / Plasma).
     QQuickStyle::setStyle(QStringLiteral("Fusion"));
 
-    // Associa janela ↔ .desktop no GNOME/Wayland (ícone da dock).
-    QGuiApplication::setDesktopFileName(
-        QStringLiteral("org.kde.webappstation"));
-
-    const QString iconPath = bundledAppIconPath();
-    if (!iconPath.isEmpty()) {
-        QApplication::setWindowIcon(QIcon(iconPath));
-    } else {
-        QApplication::setWindowIcon(QIcon::fromTheme(
-            QStringLiteral("org.kde.webappstation"),
-            QIcon::fromTheme(QStringLiteral("applications-internet"))));
-    }
+    const QIcon appIcon = applicationIcon();
+    QApplication::setWindowIcon(appIcon);
 
     QQmlApplicationEngine engine;
     auto *controller = new AppController(&app);
@@ -114,6 +150,12 @@ int main(int argc, char *argv[])
     engine.loadFromModule("org.kde.webappstation", "Main");
     if (engine.rootObjects().isEmpty()) {
         return -1;
+    }
+    // Kirigami.ApplicationWindow não expõe `icon` no QML; aplica na QWindow.
+    for (QObject *obj : engine.rootObjects()) {
+        if (auto *win = qobject_cast<QQuickWindow *>(obj)) {
+            win->setIcon(appIcon);
+        }
     }
 
     return app.exec();
