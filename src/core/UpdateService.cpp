@@ -122,6 +122,23 @@ QString updaterFailureMessage(const UpdaterRunResult &run)
     return QStringLiteral("err_check_failed");
 }
 
+/** appimageupdatetool -O por vezes deixa o AppImage sem +x. */
+bool ensureAppImageExecutable(const QString &path)
+{
+    QFile file(path);
+    if (!file.exists()) {
+        return false;
+    }
+    QFileDevice::Permissions perms = file.permissions();
+    const QFileDevice::Permissions execBits =
+        QFileDevice::ExeOwner | QFileDevice::ExeUser | QFileDevice::ExeGroup
+        | QFileDevice::ExeOther;
+    if ((perms & execBits) == execBits) {
+        return true;
+    }
+    return file.setPermissions(perms | execBits);
+}
+
 } // namespace
 
 UpdateService::UpdateService(QObject *parent)
@@ -330,6 +347,8 @@ void UpdateService::checkAndApply(bool manual)
             if (apply.crashed || apply.exitCode != 0) {
                 return updaterFailureMessage(apply);
             }
+            // Sem +x o ficheiro “novo” não abre (comum no Ubuntu/Mint sem Gear Lever).
+            ensureAppImageExecutable(path);
             return QStringLiteral("updated:") + path;
         }
 
@@ -347,6 +366,7 @@ void UpdateService::restart()
     if (path.isEmpty()) {
         return;
     }
+    ensureAppImageExecutable(path);
     if (!QProcess::startDetached(path, {})) {
         Q_EMIT updateFailed(i18n(
             "Não foi possível reiniciar a Estação de Aplicativos Web."));
