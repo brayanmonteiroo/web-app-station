@@ -11,9 +11,11 @@ jobs:
   ctest:
     name: CTest
     runs-on: ubuntu-24.04
-    # Ubuntu 24.04 não tem KF6 nos repos; Fedora alinha com o ambiente de desenvolvimento.
+    # Ubuntu 24.04 não tem KF6 nos repos. Fedora 40 = glibc 2.39 (cabe no
+    # Ubuntu/Mint/Zorin recentes); F44+ exige GLIBC_2.43+/ABI_GNU2_TLS e o
+    # AppImage não abre nesses hosts.
     container:
-      image: fedora:45
+      image: fedora:40
 
     steps:
       - name: Install dependencies

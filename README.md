@@ -86,7 +86,18 @@ Artefatos:
 
 O pacote é **self-contained**: Qt, Kirigami e KF necessários vão dentro do AppDir; o AppRun usa `LD_LIBRARY_PATH` só do AppImage. A UI usa estilo **Fusion** (sem acoplar a Plasma/`org.kde.desktop`). Roda em KDE, GNOME, Hyprland e outros.
 
-Em tags `v*`, o GitHub Actions (container Fedora) publica esses arquivos na release e roda um smoke num host **sem** pacotes `kf6-*`/`kirigami`/`plasma`. Dentro do AppImage, o botão de atualização verifica e aplica a nova versão e pede para reiniciar.
+O AppImage é buildado no **Fedora 40** (glibc 2.39) para abrir em Ubuntu/Linux Mint/Zorin da família 24.04. Em Ubuntu/Mint/Zorin, se o duplo clique não abrir nada, no terminal:
+
+```bash
+chmod +x WebAppStation-*-x86_64.AppImage
+# FUSE 2 (necessário para montar o AppImage; no Ubuntu 24.04 o pacote é libfuse2t64)
+sudo apt install libfuse2t64   # ou: libfuse2
+./WebAppStation-*-x86_64.AppImage
+# alternativa sem FUSE:
+APPIMAGE_EXTRACT_AND_RUN=1 ./WebAppStation-*-x86_64.AppImage
+```
+
+Em tags `v*`, o GitHub Actions (Fedora 40) publica a release, faz smoke sem `kf6-*`/`kirigami`/`plasma` e valida glibc num runner Ubuntu 24.04. Dentro do AppImage, o botão de atualização verifica e aplica a nova versão e pede para reiniciar.
 
 ## Licença
 

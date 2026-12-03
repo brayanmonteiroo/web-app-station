@@ -15,9 +15,10 @@ jobs:
   appimage:
     name: Build AppImage
     runs-on: ubuntu-24.04
-    # Ubuntu 24.04 não tem KF6; build no Fedora recente (Qt/KF alinhados ao desktop atual).
+    # Fedora 40 (glibc 2.39): AppImage abre em Ubuntu/Mint/Zorin 24.04-family.
+    # Fedora 44+ (glibc 2.43+/GLIBC_ABI_GNU2_TLS) quebra nesses hosts.
     container:
-      image: fedora:45
+      image: fedora:40
 
     steps:
       - name: Install dependencies
@@ -66,24 +67,23 @@ jobs:
     runs-on: ubuntu-24.04
     # Distro mínima: sem kf6/kirigami/plasma. Só runtime genérico + fuse.
     container:
-      image: fedora:45
+      image: fedora:40
 
     steps:
       - name: Install runtime mínimo (sem KF/Plasma)
         run: |
           set -euo pipefail
-          # Nomes Fedora 45+: libwayland-client (não wayland-libs-client).
-          # libglvnd-* para OpenGL/EGL sem puxar KF/Plasma.
+          # libwayland-* / fuse-libs existem no F40 com estes nomes.
+          # Sem --skip-unavailable (dnf4 do F40 não tem a flag).
           dnf install -y --setopt=install_weak_deps=False \
-            glibc libstdc++ libgcc zlib-ng-compat zlib \
+            glibc libstdc++ libgcc zlib \
             libxcb libX11 libXext libXrender libXi libxkbcommon \
             mesa-libGL fontconfig freetype harfbuzz \
             libwayland-client libwayland-cursor libwayland-egl \
             libglvnd libglvnd-opengl libglvnd-egl \
             dbus-libs pcre2 glib2 libicu openssl-libs \
             which file curl fuse fuse-libs \
-            glibc-langpack-en python3 binutils \
-            --skip-unavailable
+            glibc-langpack-en python3 binutils
           # Falha se o host tiver KF/Kirigami/Plasma (prova de isolamento).
           if rpm -qa | grep -E '^(kf6-|kirigami|plasma-)'; then
             echo "Host do smoke não deve ter KF/Kirigami/Plasma" >&2
@@ -229,3 +229,76 @@ jobs:
             exit 1
           fi
           echo "Smoke OK (ldd + DT_INIT/Kirigami + AppRun rc=$rc)"
+
+  smoke-ubuntu:
+    name: Smoke Ubuntu 24.04 (glibc do Mint/Zorin)
+    needs: appimage
+    runs-on: ubuntu-24.04
+    # Host Ubuntu nativo — captura regressão Fedora-novo-demais (GLIBC_2.4x / ABI_TLS).
+
+    steps:
+      - name: Install runtime Ubuntu
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq \
+            libfuse2t64 libgl1 libglx0 libopengl0 libegl1 \
+            libxkbcommon0 libdbus-1-3 libfontconfig1 libfreetype6 \
+            libx11-6 libxcb1 libxext6 libxrender1 libxi6 \
+            libharfbuzz0b binutils
+
+      - name: Download AppImage
+        uses: actions/download-artifact@v4
+        with:
+          name: web-app-station-appimage
+          path: artifacts
+
+      - name: Extract and smoke on Ubuntu glibc
+        run: |
+          set -euo pipefail
+          ldd --version | head -1
+          APPIMAGE=$(ls -1 artifacts/WebAppStation-*-x86_64.AppImage | head -n1)
+          cp "$APPIMAGE" /tmp/webappstation.AppImage
+          chmod +x /tmp/webappstation.AppImage
+
+          mkdir -p /tmp/appimg-ubuntu
+          cd /tmp/appimg-ubuntu
+          /tmp/webappstation.AppImage --appimage-extract
+
+          export LD_LIBRARY_PATH="$PWD/squashfs-root/usr/lib"
+          export QT_PLUGIN_PATH="$PWD/squashfs-root/usr/plugins"
+          export QML_IMPORT_PATH="$PWD/squashfs-root/usr/qml:${PWD}/squashfs-root/usr/lib/qml"
+          export QML2_IMPORT_PATH="$QML_IMPORT_PATH"
+          export QT_QPA_PLATFORM=offscreen
+          export QT_QUICK_CONTROLS_STYLE=Fusion
+
+          set +e
+          ldd squashfs-root/usr/bin/webappstation > /tmp/ldd-ubuntu.txt 2>&1
+          ldd_rc=$?
+          set -e
+          cat /tmp/ldd-ubuntu.txt
+          if grep -E "version \`GLIBC" /tmp/ldd-ubuntu.txt; then
+            echo "AppImage exige GLIBC mais nova que o Ubuntu 24.04 — rebuild em base mais antiga" >&2
+            exit 1
+          fi
+          if grep -E ' => not found' /tmp/ldd-ubuntu.txt; then
+            echo "Dependência ausente no Ubuntu (pode ser OK se for só GPU); ver AppRun" >&2
+          fi
+
+          set +e
+          timeout 20 squashfs-root/AppRun >/tmp/apprun-ubuntu.txt 2>&1
+          rc=$?
+          set -e
+          cat /tmp/apprun-ubuntu.txt || true
+          if grep -E "version \`GLIBC|GLIBC_ABI_" /tmp/apprun-ubuntu.txt; then
+            echo "AppRun: incompatível com glibc do Ubuntu/Mint/Zorin" >&2
+            exit 1
+          fi
+          if grep -qi 'error while loading shared libraries' /tmp/apprun-ubuntu.txt; then
+            # Só falha se for libc/libm (regressão de packaging); GPU pode faltar no runner.
+            if grep -qiE 'libc\.so|libm\.so|GLIBC' /tmp/apprun-ubuntu.txt; then
+              echo "AppRun: falha de libc no Ubuntu" >&2
+              exit 1
+            fi
+          fi
+          echo "Smoke Ubuntu OK (sem GLIBC version mismatch; AppRun rc=$rc ldd_rc=$ldd_rc)"

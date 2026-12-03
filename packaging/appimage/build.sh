@@ -610,6 +610,64 @@ exec "${HERE}/usr/bin/webappstation" "$@"
 EOF
 chmod +x "$APPDIR/AppRun"
 
+# Gate de portabilidade: Ubuntu/Mint/Zorin 24.04 = glibc 2.39.
+# Fedora 44+ marca libs com GLIBC_2.43+/GLIBC_ABI_GNU2_TLS e o AppImage
+# deixa de abrir nesses hosts (duplo clique “não faz nada”).
+echo "==> Verificando símbolos GLIBC no AppDir (máx. 2.39, sem ABI_GNU2_TLS)..."
+export APPDIR
+python3 - <<'PY'
+import os, re, subprocess, sys
+
+appdir = os.environ.get("APPDIR")
+if not appdir:
+    sys.exit("APPDIR não definido")
+libdir = os.path.join(appdir, "usr/lib")
+pat = re.compile(r"GLIBC_([0-9]+)\.([0-9]+)")
+failed = False
+worst = (0, 0)
+worst_file = ""
+for name in sorted(os.listdir(libdir)):
+    if ".so" not in name:
+        continue
+    path = os.path.join(libdir, name)
+    if not os.path.isfile(path):
+        continue
+    try:
+        out = subprocess.check_output(
+            ["objdump", "-T", path],
+            text=True,
+            stderr=subprocess.DEVNULL,
+            errors="replace",
+        )
+    except (subprocess.CalledProcessError, FileNotFoundError):
+        continue
+    for line in out.splitlines():
+        if "UND" not in line:
+            continue
+        if "GLIBC_ABI_GNU2_TLS" in line:
+            print(f"GLIBC_ABI_GNU2_TLS em {name}", file=sys.stderr)
+            failed = True
+        m = pat.search(line)
+        if not m:
+            continue
+        ver = (int(m.group(1)), int(m.group(2)))
+        if ver > worst:
+            worst = ver
+            worst_file = name
+        if ver > (2, 39):
+            print(f"GLIBC_{ver[0]}.{ver[1]} (UND) em {name}", file=sys.stderr)
+            failed = True
+
+print(f"GLIBC UND máximo no AppDir: {worst[0]}.{worst[1]} ({worst_file})")
+if failed:
+    print(
+        "Erro: AppDir exige glibc > 2.39 ou GLIBC_ABI_GNU2_TLS — "
+        "rebuild em Fedora ≤40 (não F44+).",
+        file=sys.stderr,
+    )
+    sys.exit(1)
+PY
+
 UPDATE_INFO="gh-releases-zsync|brayanmonteiroo|web-app-station|latest|WebAppStation-*-x86_64.AppImage.zsync"
 ZSYNC_OUTPUT="${OUTPUT}.zsync"
 

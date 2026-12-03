@@ -8,7 +8,8 @@ Instruções para agentes de IA neste repositório. Siga à risca.
 - UI **DE-agnóstica**: estilo **Fusion** sempre (sem `org.kde.desktop` / Plasma)
 - CMake + Ninja; testes com Qt Test / CTest (`autotests/`)
 - Empacote: AppImage **self-contained** (`packaging/appimage/build.sh`) — libs KF/Qt/Kirigami **dentro** do AppDir; runtime não usa KF/Plasma do host
-- CI: GitHub Actions em **Fedora 45** (`.github/workflows/tests.yml`, `appimage.yml`); smoke do AppImage em job **sem** `kf6-*`/`kirigami`/`plasma` no host
+- CI: GitHub Actions em **Fedora 40** (`.github/workflows/tests.yml`, `appimage.yml`) — glibc 2.39 cabe em Ubuntu/Mint/Zorin 24.04; **não** subir para F44+ (exige GLIBC_2.43+/`GLIBC_ABI_GNU2_TLS` e o AppImage não abre nesses hosts)
+- Smoke AppImage: job sem `kf6-*`/`kirigami`/`plasma` **e** job nativo Ubuntu 24.04 (gate de incompatibilidade de glibc)
 
 ## Idioma
 
@@ -36,7 +37,7 @@ git push origin HEAD
 
 ## Release AppImage
 
-1. Rodar testes locais: `ctest --test-dir <build> --output-on-failure` (e/ou Docker Fedora 45)
+1. Rodar testes locais: `ctest --test-dir <build> --output-on-failure` (e/ou Docker Fedora 40)
 2. Confirmar smoke self-contained (workflow `AppImage` job `smoke-nofk`, ou extract local com `LD_LIBRARY_PATH` só do AppDir + `QT_QPA_PLATFORM=offscreen`)
 3. Bump `project(webappstation VERSION x.y.z)` em `CMakeLists.txt`
 4. Commit limpo (sem co-autor Cursor)
@@ -49,7 +50,7 @@ git push origin HEAD
 - Inglês mora em `po/en_GB/` — **nunca** `po/en` ou `setLanguages({"en"})`: KI18n trata `en`/`en_US` como fonte e devolve o msgid sem ler o `.mo`
 - Preferência do usuário pode continuar `language=en` no config; o serviço mapeia para `en_GB`
 
-- Reproduzir falhas **no mesmo container** do workflow (`fedora:45`), com `env -i LANG=C.UTF-8` se quiser simular CI
+- Reproduzir falhas **no mesmo container** do workflow (`fedora:40`), com `env -i LANG=C.UTF-8` se quiser simular CI
 - Instalar `glibc-langpack-en` (locale `en_GB.UTF-8`): sem locale gerado + `LANG=C`, KI18n/gettext devolve o msgid
 - AppImage: script falha alto (`set -e`); não engolir erro de `linuxdeploy` / updater / locale `.mo`
 - Logs de Actions privados exigem auth; na dúvida, reproduzir localmente com Docker

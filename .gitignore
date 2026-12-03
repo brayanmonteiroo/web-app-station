@@ -18,3 +18,4 @@ linuxdeploy*
 compile_commands.json
 /build-agent/
 /build-ci*/
+.tmp-appimg/
