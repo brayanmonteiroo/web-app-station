@@ -34,20 +34,23 @@ QString chromiumIconThemeName(const QString &icon)
     return icon;
 }
 
-/** Icon= deve coincidir com o app_id Wayland (canto da janela no Plasma). */
+/** Icon= com path absoluto evita cache de tema a mostrar o PNG antigo. */
 QString finalizeDesktopIcon(const Browser &browser,
                             const QString &codename,
                             const QString &url,
                             const QString &webAppThemeIcon)
 {
+    const QString webAppPng = Paths::hicolorAppIconPath(codename);
     if (browser.family != BrowserFamily::Chromium) {
+        if (QFileInfo::exists(webAppPng)) {
+            return webAppPng;
+        }
         return webAppThemeIcon;
     }
     const QString wmClass =
         ExecBuilder::chromiumWmClass(browser.name, url);
-    const QString source = Paths::hicolorAppIconPath(codename);
-    if (QFileInfo::exists(source)) {
-        ProfileService::installIconThemeAlias(wmClass, source);
+    if (QFileInfo::exists(webAppPng)) {
+        ProfileService::installIconThemeAlias(wmClass, webAppPng);
     }
     // Path absoluto (como Web App Hub) + nome = app_id no hicolor.
     const QString absolute = Paths::hicolorIconPath(wmClass);

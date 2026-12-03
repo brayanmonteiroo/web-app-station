@@ -21,6 +21,19 @@ public:
      */
     static void finishI18nSetup();
 
+    /**
+     * Locale do host capturado antes do override da UI (LANG original).
+     * Usado pelos Web Apps (Firefox) para não herdar o idioma da Estação.
+     * Ex.: "pt_BR.UTF-8" ou vazio.
+     */
+    [[nodiscard]] static QString hostLangEnv();
+    /** LANGUAGE original da sessão (pode ser vazio). */
+    [[nodiscard]] static QString hostLanguageEnv();
+    /**
+     * Tag BCP47 sem encoding (pt_BR → pt-BR). Vazio se LANG for C/POSIX/ausente.
+     */
+    [[nodiscard]] static QString hostLocaleBcp47();
+
     [[nodiscard]] QString language() const;
     Q_INVOKABLE void setLanguage(const QString &code);
     Q_INVOKABLE void restartApp();

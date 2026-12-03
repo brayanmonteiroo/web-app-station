@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 #include "ProfileService.h"
 
+#include "LocaleService.h"
 #include "Paths.h"
 
 #include <QDir>
@@ -14,6 +15,22 @@
 
 namespace {
 
+QString firefoxAcceptLanguages()
+{
+    // Preferir locale da sessão (antes do override da UI da Estação).
+    const QString underscored = LocaleService::hostLocaleBcp47();
+    if (underscored.isEmpty()) {
+        return QStringLiteral("en-US, en");
+    }
+    QString bcp47 = underscored;
+    bcp47.replace(QLatin1Char('_'), QLatin1Char('-'));
+    const QString primary = bcp47.section(QLatin1Char('-'), 0, 0);
+    if (primary.compare(QLatin1String("en"), Qt::CaseInsensitive) == 0) {
+        return QStringLiteral("en-US, en");
+    }
+    return QStringLiteral("%1, %2, en-US, en").arg(bcp47, primary);
+}
+
 void writeFirefoxUserJs(const QString &profilePath)
 {
     const QString userJs =
@@ -22,13 +39,33 @@ void writeFirefoxUserJs(const QString &profilePath)
     if (!f.open(QIODevice::WriteOnly | QIODevice::Text | QIODevice::Truncate)) {
         return;
     }
+    const QString underscored = LocaleService::hostLocaleBcp47();
+    QString requested = underscored;
+    requested.replace(QLatin1Char('_'), QLatin1Char('-'));
+    const QString accept = firefoxAcceptLanguages();
+
     QTextStream out(&f);
     out << "// Web App Station Firefox profile defaults\n"
         << "user_pref(\"browser.tabs.inTitlebar\", 0);\n"
         << "user_pref(\"toolkit.legacyUserProfileCustomizations.stylesheets\", true);\n"
         << "user_pref(\"browser.tabs.warnOnClose\", false);\n"
         << "user_pref(\"browser.shell.checkDefaultBrowser\", false);\n"
-        << "user_pref(\"browser.sessionstore.resume_from_crash\", false);\n";
+        << "user_pref(\"browser.sessionstore.resume_from_crash\", false);\n"
+        // Idioma do Firefox + Accept-Language (WhatsApp Web, etc.):
+        // segue o locale da sessão, NÃO o idioma da UI da Estação.
+        << "user_pref(\"intl.regional_prefs.use_os_locales\", true);\n";
+    if (requested.isEmpty()) {
+        // String vazia = usar locale do SO (documentação Mozilla).
+        out << "user_pref(\"intl.locale.requested\", \"\");\n";
+    } else {
+        out << "user_pref(\"intl.locale.requested\", \"" << requested
+            << "\");\n";
+    }
+    out << "user_pref(\"intl.accept_languages\", \"" << accept << "\");\n"
+        // Como o Mint: links _blank abrem noutra janela do mesmo Web App.
+        // (Firefox não manda para o browser padrão sem extensão assinada.)
+        << "user_pref(\"browser.link.open_newwindow\", 2);\n"
+        << "user_pref(\"browser.translations.automaticallyPopup\", false);\n";
 }
 
 void writeFirefoxXulStore(const QString &profilePath, bool startMaximized)
@@ -131,10 +168,21 @@ QString ProfileService::installWindowIcon(const QString &codename,
         return themeName;
     }
 
-    // Já é nome de tema WebApp-* (reinstalação).
+    // Nome de tema sem path: só curto-circuita se for o ícone DESTE app
+    // (regravar o .desktop sem ficheiro novo). Outro WebApp-* ou path → instalar.
+    if (!source.contains(QLatin1Char('/'))
+        && source == themeName) {
+        return themeName;
+    }
     if (!source.contains(QLatin1Char('/'))
         && source.startsWith(QStringLiteral("WebApp-"))) {
-        return source;
+        // Referência a outro tema: tenta o PNG hicolor correspondente.
+        const QString fromTheme = Paths::hicolorIconPath(source);
+        if (QFileInfo::exists(fromTheme)) {
+            source = fromTheme;
+        } else {
+            return source;
+        }
     }
 
     if (!QFileInfo::exists(source)) {

@@ -70,10 +70,27 @@ Kirigami.Page {
             contentItem: RowLayout {
                 spacing: Kirigami.Units.largeSpacing
 
+                // Path absoluto + cache:false: troca de ícone no mesmo ficheiro
+                // actualiza a lista (nome de tema mantinha o pixmap antigo).
                 Kirigami.Icon {
+                    visible: String(model.icon).indexOf("/") < 0
                     source: model.icon
                     Layout.preferredWidth: Kirigami.Units.iconSizes.medium
                     Layout.preferredHeight: Kirigami.Units.iconSizes.medium
+                }
+                Image {
+                    visible: String(model.icon).indexOf("/") >= 0
+                    source: {
+                        const s = String(model.icon)
+                        return s.startsWith("file:") ? s : ("file://" + s)
+                    }
+                    sourceSize.width: Kirigami.Units.iconSizes.medium
+                    sourceSize.height: Kirigami.Units.iconSizes.medium
+                    Layout.preferredWidth: Kirigami.Units.iconSizes.medium
+                    Layout.preferredHeight: Kirigami.Units.iconSizes.medium
+                    fillMode: Image.PreserveAspectFit
+                    asynchronous: true
+                    cache: false
                 }
 
                 ColumnLayout {

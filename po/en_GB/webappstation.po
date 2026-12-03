@@ -152,14 +152,23 @@ msgstr "If enabled, the website runs with its own browser profile. On Chrome/Bra
 msgid "Se ativado, o site roda com um perfil próprio (login separado do browser). Se desativado no Chrome/Brave, usa a mesma sessão — você já entra logado quando estiver logado no navegador."
 msgstr "If enabled, the site uses its own profile (separate login). If disabled on Chrome/Brave, it shares the browser session — you stay logged in when already logged into the browser."
 
+msgid "Se ativado, o site roda com um perfil próprio (login separado do browser). Se desativado no Chrome/Brave, usa a mesma sessão — você já entra logado quando estiver logado no navegador. Links externos também abrem no navegador principal (comportamento do Chrome)."
+msgstr "If enabled, the site uses its own profile (separate login). If disabled on Chrome/Brave, it shares the browser session — you stay logged in when already logged into the browser. External links also open in the main browser (Chrome behaviour)."
+
 msgid "Barra de navegação"
 msgstr "Navigation bar"
 
 msgid "Mostra a barra de navegação do Firefox neste aplicativo web."
 msgstr "Shows the Firefox navigation bar in this web app."
 
+msgid "Mostra a barra de navegação do Firefox neste aplicativo web. No Firefox, links abrem dentro do Web App (igual ao Linux Mint) — não no perfil principal do Mozilla. Para links no navegador padrão, use Chrome/Brave sem perfil isolado."
+msgstr "Shows the Firefox navigation bar in this web app. In Firefox, links open inside the web app (same as Linux Mint) — not in your main Mozilla profile. For links in the default browser, use Chrome/Brave without an isolated profile."
+
 msgid "Janela privada / anônima"
 msgstr "Private / Incognito Window"
+
+msgid "Modo privado/incógnito do navegador. Não é o mesmo que perfil isolado: não muda para onde os links abrem."
+msgstr "Browser private/incognito mode. This is not the same as an isolated profile: it does not change where links open."
 
 msgid "Parâmetros extras"
 msgstr "Custom parameters"

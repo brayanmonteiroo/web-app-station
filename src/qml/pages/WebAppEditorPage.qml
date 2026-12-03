@@ -132,9 +132,24 @@ Kirigami.ScrollablePage {
             Layout.fillWidth: true
             spacing: Kirigami.Units.largeSpacing
             Kirigami.Icon {
+                visible: String(selectedIcon).indexOf("/") < 0
                 source: selectedIcon
                 Layout.preferredWidth: Kirigami.Units.iconSizes.large
                 Layout.preferredHeight: Kirigami.Units.iconSizes.large
+            }
+            Image {
+                visible: String(selectedIcon).indexOf("/") >= 0
+                source: {
+                    const s = String(selectedIcon)
+                    return s.startsWith("file:") ? s : ("file://" + s)
+                }
+                sourceSize.width: Kirigami.Units.iconSizes.large
+                sourceSize.height: Kirigami.Units.iconSizes.large
+                Layout.preferredWidth: Kirigami.Units.iconSizes.large
+                Layout.preferredHeight: Kirigami.Units.iconSizes.large
+                fillMode: Image.PreserveAspectFit
+                asynchronous: true
+                cache: false
             }
             Controls.Button {
                 text: i18n("Buscar ícones online")
@@ -201,7 +216,7 @@ Kirigami.ScrollablePage {
             }
             Controls.Label {
                 Layout.fillWidth: true
-                text: i18n("Se ativado, o site roda com um perfil próprio (login separado do browser). Se desativado no Chrome/Brave, usa a mesma sessão — você já entra logado quando estiver logado no navegador.")
+                text: i18n("Se ativado, o site roda com um perfil próprio (login separado do browser). Se desativado no Chrome/Brave, usa a mesma sessão — você já entra logado quando estiver logado no navegador. Links externos também abrem no navegador principal (comportamento do Chrome).")
                 wrapMode: Text.WordWrap
                 opacity: 0.75
                 font: Kirigami.Theme.smallFont
@@ -225,7 +240,7 @@ Kirigami.ScrollablePage {
             }
             Controls.Label {
                 Layout.fillWidth: true
-                text: i18n("Mostra a barra de navegação do Firefox neste aplicativo web.")
+                text: i18n("Mostra a barra de navegação do Firefox neste aplicativo web. No Firefox, links abrem dentro do Web App (igual ao Linux Mint) — não no perfil principal do Mozilla. Para links no navegador padrão, use Chrome/Brave sem perfil isolado.")
                 wrapMode: Text.WordWrap
                 opacity: 0.75
                 font: Kirigami.Theme.smallFont
@@ -245,6 +260,13 @@ Kirigami.ScrollablePage {
                 Controls.Switch {
                     id: privateSwitch
                 }
+            }
+            Controls.Label {
+                Layout.fillWidth: true
+                text: i18n("Modo privado/incógnito do navegador. Não é o mesmo que perfil isolado: não muda para onde os links abrem.")
+                wrapMode: Text.WordWrap
+                opacity: 0.75
+                font: Kirigami.Theme.smallFont
             }
         }
 

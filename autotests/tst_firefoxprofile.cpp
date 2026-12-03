@@ -27,6 +27,10 @@ private Q_SLOTS:
         const QString prefs = QString::fromUtf8(userJs.readAll());
         QVERIFY(prefs.contains(
             QStringLiteral("user_pref(\"browser.tabs.inTitlebar\", 0)")));
+        QVERIFY(prefs.contains(QStringLiteral("intl.locale.requested")));
+        QVERIFY(prefs.contains(QStringLiteral("intl.accept_languages")));
+        QVERIFY(prefs.contains(
+            QStringLiteral("browser.link.open_newwindow\", 2)")));
 
         QFile css(QDir(profile).filePath(QStringLiteral("chrome/userChrome.css")));
         QVERIFY(css.open(QIODevice::ReadOnly | QIODevice::Text));
@@ -67,6 +71,8 @@ private Q_SLOTS:
         QVERIFY(!exec.contains(QStringLiteral("--start-maximized")));
         QVERIFY(exec.contains(QStringLiteral("firefox")));
         QVERIFY(exec.contains(QStringLiteral("--profile")));
+        QVERIFY(exec.contains(QStringLiteral("LANG=")));
+        QVERIFY(exec.contains(QStringLiteral("MOZ_FORCE_LOCALES=")));
 
         const QString profile =
             QDir(Paths::firefoxProfilesDir()).filePath(QStringLiteral("FxMax"));

@@ -1,7 +1,12 @@
 // SPDX-License-Identifier: MIT
 #include "AppController.h"
 
+#include "Paths.h"
+
 #include <KLocalizedString>
+
+#include <QDir>
+#include <QFileInfo>
 
 WebAppListModel::WebAppListModel(WebAppManager *manager, QObject *parent)
     : QAbstractListModel(parent)
@@ -29,8 +34,15 @@ QVariant WebAppListModel::data(const QModelIndex &index, int role) const
         return app.name();
     case BrowserRole:
         return app.browserName();
-    case IconRole:
+    case IconRole: {
+        // Path absoluto do PNG hicolor (não nome de tema): evita cache de
+        // ícone de tema a mostrar o primeiro PNG após uma troca.
+        const QString hicolor = Paths::hicolorAppIconPath(app.codename());
+        if (QFileInfo::exists(hicolor)) {
+            return hicolor;
+        }
         return app.icon();
+    }
     case UrlRole:
         return app.url();
     case PathRole:
@@ -190,7 +202,8 @@ bool AppController::createWebApp(const QVariantMap &data)
     }
 
     QString icon = data.value(QStringLiteral("icon")).toString();
-    if (icon.contains(QStringLiteral("/tmp"))) {
+    if (icon.startsWith(QDir::tempPath())
+        || icon.contains(QStringLiteral("/tmp/"))) {
         icon = m_favicon->persistIcon(
             icon, data.value(QStringLiteral("name")).toString());
     }
@@ -240,7 +253,9 @@ bool AppController::editWebApp(int index, const QVariantMap &data)
     }
 
     QString icon = data.value(QStringLiteral("icon")).toString();
-    if (icon.contains(QStringLiteral("/tmp"))) {
+    // Favicon temporário (qualquer temp do sistema, não só /tmp).
+    if (icon.startsWith(QDir::tempPath())
+        || icon.contains(QStringLiteral("/tmp/"))) {
         icon = m_favicon->persistIcon(
             icon, data.value(QStringLiteral("name")).toString());
     }

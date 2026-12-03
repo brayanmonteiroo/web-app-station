@@ -78,6 +78,22 @@ private Q_SLOTS:
         QCOMPARE(i18n("Adicionar"), QStringLiteral("Adicionar"));
     }
 
+    void host_locale_survives_ui_override()
+    {
+        qputenv("LANG", "pt_BR.UTF-8");
+        qputenv("LANGUAGE", "pt_BR");
+        // Simula capture antes do override (como applyFromConfigEarly).
+        LocaleService::applyFromConfigEarly();
+        QCOMPARE(LocaleService::hostLocaleBcp47(), QStringLiteral("pt_BR"));
+        QVERIFY(LocaleService::hostLangEnv().startsWith(QStringLiteral("pt_BR")));
+
+        // UI em inglês não deve apagar o locale capturado do host.
+        LocaleService locale;
+        locale.setLanguage(QStringLiteral("en"));
+        LocaleService::finishI18nSetup();
+        QCOMPARE(LocaleService::hostLocaleBcp47(), QStringLiteral("pt_BR"));
+    }
+
 private:
     TempHome m_home;
 };

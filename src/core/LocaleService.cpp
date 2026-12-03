@@ -15,6 +15,20 @@
 
 namespace {
 
+QByteArray g_hostLang;
+QByteArray g_hostLanguage;
+bool g_hostLocaleCaptured = false;
+
+void captureHostLocaleOnce()
+{
+    if (g_hostLocaleCaptured) {
+        return;
+    }
+    g_hostLang = qgetenv("LANG");
+    g_hostLanguage = qgetenv("LANGUAGE");
+    g_hostLocaleCaptured = true;
+}
+
 QString normalizeCode(const QString &raw)
 {
     const QString code = raw.trimmed();
@@ -48,7 +62,37 @@ LocaleService::LocaleService(QObject *parent)
 
 void LocaleService::applyFromConfigEarly()
 {
+    // Captura LANG/LANGUAGE da sessão antes de a UI forçar en_GB/pt_BR.
+    captureHostLocaleOnce();
     applyLanguageEnv(loadLanguageCode());
+}
+
+QString LocaleService::hostLangEnv()
+{
+    captureHostLocaleOnce();
+    return QString::fromLocal8Bit(g_hostLang);
+}
+
+QString LocaleService::hostLanguageEnv()
+{
+    captureHostLocaleOnce();
+    return QString::fromLocal8Bit(g_hostLanguage);
+}
+
+QString LocaleService::hostLocaleBcp47()
+{
+    QString lang = hostLangEnv().trimmed();
+    if (lang.isEmpty()) {
+        return {};
+    }
+    // pt_BR.UTF-8@euro → pt_BR
+    lang = lang.section(QLatin1Char('.'), 0, 0);
+    lang = lang.section(QLatin1Char('@'), 0, 0);
+    if (lang.isEmpty() || lang == QLatin1String("C")
+        || lang == QLatin1String("POSIX")) {
+        return {};
+    }
+    return lang;
 }
 
 void LocaleService::finishI18nSetup()

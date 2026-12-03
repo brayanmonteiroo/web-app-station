@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 #include "ExecBuilder.h"
 
+#include "LocaleService.h"
 #include "Paths.h"
 #include "ProfileService.h"
 
@@ -192,11 +193,37 @@ QString ExecBuilder::build(const Browser &browser,
         ProfileService::ensureFirefoxProfile(profilePath, navbar,
                                              startMaximized);
 
+        // Locale da sessão (não o da UI da Estação): WhatsApp/Firefox
+        // herdam LANG se a Estação estiver em inglês.
+        QString hostLang = LocaleService::hostLangEnv().trimmed();
+        if (hostLang.isEmpty()) {
+            const QString bcp = LocaleService::hostLocaleBcp47();
+            hostLang = bcp.isEmpty()
+                ? QStringLiteral("C.UTF-8")
+                : (bcp.contains(QLatin1Char('.'))
+                       ? bcp
+                       : bcp + QStringLiteral(".UTF-8"));
+        }
+        QString hostLanguage = LocaleService::hostLanguageEnv().trimmed();
+        if (hostLanguage.isEmpty()) {
+            hostLanguage = LocaleService::hostLocaleBcp47();
+        }
+        if (hostLanguage.isEmpty()) {
+            hostLanguage = hostLang.section(QLatin1Char('.'), 0, 0);
+        }
+        QString mozLocales = LocaleService::hostLocaleBcp47();
+        mozLocales.replace(QLatin1Char('_'), QLatin1Char('-'));
+
         exec = QStringLiteral(
-                   "sh -c 'XAPP_FORCE_GTKWINDOW_ICON=\"%1\" %2 "
-                   "--class WebApp-%3 --name WebApp-%3 --profile %4 "
+                   "sh -c 'LANG=%1 LC_ALL=%1 LANGUAGE=%2 "
+                   "MOZ_FORCE_LOCALES=%3 "
+                   "XAPP_FORCE_GTKWINDOW_ICON=\"%4\" %5 "
+                   "--class WebApp-%6 --name WebApp-%6 --profile %7 "
                    "--no-remote")
-                   .arg(icon, browser.execPath, codename, profilePath);
+                   .arg(hostLang, hostLanguage,
+                        mozLocales.isEmpty() ? QStringLiteral("en-US")
+                                             : mozLocales,
+                        icon, browser.execPath, codename, profilePath);
         if (privateWindow) {
             exec += QStringLiteral(" --private-window");
         }

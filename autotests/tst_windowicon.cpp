@@ -79,6 +79,50 @@ private Q_SLOTS:
         QVERIFY(content.contains(QStringLiteral("--user-data-dir=")));
     }
 
+    void edit_webapp_replaces_hicolor_icon_pixels()
+    {
+        QImage first(32, 32, QImage::Format_ARGB32);
+        first.fill(Qt::red);
+        const QString src1 =
+            m_home.homePath() + QStringLiteral("/icon-red.png");
+        QVERIFY(first.save(src1, "PNG"));
+
+        Browser browser;
+        browser.family = BrowserFamily::Firefox;
+        browser.name = QStringLiteral("Firefox");
+        browser.execPath = QStringLiteral("firefox");
+
+        WebAppManager manager;
+        QVERIFY(manager.createWebApp(
+            QStringLiteral("IconSwap"), {},
+            QStringLiteral("https://example.com"), src1,
+            QStringLiteral("Network"), browser, {}, false, false, false));
+
+        WebApp app = manager.webApps().constFirst();
+        const QString hicolor = Paths::hicolorAppIconPath(app.codename());
+        QVERIFY(QFile::exists(hicolor));
+        QCOMPARE(QImage(hicolor).pixelColor(0, 0), QColor(Qt::red));
+        // Firefox: Icon= path absoluto do PNG (não só nome de tema).
+        QVERIFY(app.icon().contains(QLatin1Char('/')));
+        QVERIFY(app.icon().endsWith(QStringLiteral(".png")));
+
+        QImage second(32, 32, QImage::Format_ARGB32);
+        second.fill(Qt::blue);
+        const QString src2 =
+            m_home.homePath() + QStringLiteral("/icon-blue.png");
+        QVERIFY(second.save(src2, "PNG"));
+
+        QVERIFY(manager.editWebApp(
+            app, app.name(), app.description(), app.url(), src2, app.category(),
+            browser, app.customParameters(), app.isolateProfile(), app.navbar(),
+            app.privateWindow()));
+
+        app = manager.webApps().constFirst();
+        QVERIFY(QFile::exists(hicolor));
+        QCOMPARE(QImage(hicolor).pixelColor(0, 0), QColor(Qt::blue));
+        QCOMPARE(QImage(app.icon()).pixelColor(0, 0), QColor(Qt::blue));
+    }
+
 private:
     TempHome m_home;
 };
