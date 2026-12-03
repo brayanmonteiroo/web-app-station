@@ -43,6 +43,7 @@ target_sources(webappstation
 ecm_target_qml_sources(webappstation
     SOURCES
         qml/Main.qml
+        qml/AppMenuTitle.qml
         qml/ParamUtils.js
         qml/pages/WebAppListPage.qml
         qml/pages/WebAppEditorPage.qml

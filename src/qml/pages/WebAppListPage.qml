@@ -7,11 +7,15 @@ import org.kde.kirigami as Kirigami
 Kirigami.Page {
     id: page
     title: i18n("Aplicativos Web")
+    titleDelegate: AppMenuTitle {
+        text: page.title
+    }
 
     actions: [
         Kirigami.Action {
             text: i18n("Atualizações")
             icon.name: "system-software-update-symbolic"
+            icon.color: App.themeService.neutralColor
             visible: App.updateService.appImage && !App.updateService.updatesDisabled()
             enabled: !App.updateService.busy
             onTriggered: App.updateService.checkAndApply(true)
@@ -19,6 +23,7 @@ Kirigami.Page {
         Kirigami.Action {
             text: i18n("Adicionar")
             icon.name: "list-add-symbolic"
+            icon.color: App.themeService.positiveColor
             shortcut: "Ctrl+N"
             enabled: App.hasBrowsers
             tooltip: App.hasBrowsers ? i18n("Adicionar um novo aplicativo web")
@@ -31,6 +36,7 @@ Kirigami.Page {
         Kirigami.Action {
             text: i18n("Editar")
             icon.name: "document-edit-symbolic"
+            icon.color: App.themeService.textColor
             shortcut: "Ctrl+E"
             enabled: list.currentIndex >= 0
             onTriggered: pageStack.push(Qt.createComponent("org.kde.webappstation", "WebAppEditorPage"), {
@@ -41,6 +47,7 @@ Kirigami.Page {
         Kirigami.Action {
             text: i18n("Remover")
             icon.name: "edit-delete-symbolic"
+            icon.color: App.themeService.negativeColor
             shortcut: "Ctrl+D"
             enabled: list.currentIndex >= 0
             onTriggered: deleteDialog.open()
@@ -48,6 +55,7 @@ Kirigami.Page {
         Kirigami.Action {
             text: i18n("Abrir")
             icon.name: "media-playback-start-symbolic"
+            icon.color: App.themeService.highlightColor
             enabled: list.currentIndex >= 0
             onTriggered: App.launchWebApp(list.currentIndex)
         }
@@ -124,6 +132,7 @@ Kirigami.Page {
         helpfulAction: Kirigami.Action {
             text: i18n("Adicionar")
             icon.name: "list-add-symbolic"
+            icon.color: App.themeService.positiveColor
             enabled: App.hasBrowsers
             onTriggered: pageStack.push(Qt.createComponent("org.kde.webappstation", "WebAppEditorPage"), {
                 editMode: false,

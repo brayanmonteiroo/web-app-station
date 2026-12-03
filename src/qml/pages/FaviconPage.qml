@@ -7,6 +7,9 @@ import org.kde.kirigami as Kirigami
 Kirigami.ScrollablePage {
     id: page
     title: i18n("Escolher um ícone")
+    titleDelegate: AppMenuTitle {
+        text: page.title
+    }
     property var onIconChosen
 
     property var icons: []
@@ -22,6 +25,7 @@ Kirigami.ScrollablePage {
         Kirigami.Action {
             text: i18n("Cancelar")
             icon.name: "dialog-cancel-symbolic"
+            icon.color: App.themeService.textColor
             onTriggered: pageStack.pop()
         }
     ]

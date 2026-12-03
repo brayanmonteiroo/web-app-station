@@ -51,6 +51,10 @@ private Q_SLOTS:
         QVERIFY(content.contains(QStringLiteral("themeService.setAppearance")));
         QVERIFY(content.contains(QStringLiteral("i18n(\"Claro\")")));
         QVERIFY(content.contains(QStringLiteral("i18n(\"Escuro\")")));
+        QVERIFY(content.contains(QStringLiteral("openAppMenu")));
+        QVERIFY(content.contains(QStringLiteral("i18n(\"Menu\")"))
+                || QFile::exists(QStringLiteral(SOURCE_DIR
+                                                "/src/qml/AppMenuTitle.qml")));
     }
 
     void desktop_has_startup_wmclass()

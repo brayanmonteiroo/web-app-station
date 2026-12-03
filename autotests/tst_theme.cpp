@@ -78,13 +78,22 @@ private Q_SLOTS:
         theme.setAppearance(QStringLiteral("dark"));
         theme.apply();
         QVERIFY(theme.isDark());
-        const QColor windowText =
-            qApp->palette().color(QPalette::WindowText);
-        QVERIFY(windowText.lightness() > 128);
+        QVERIFY(qApp->palette().color(QPalette::WindowText).lightness() > 128);
+        QVERIFY(qApp->palette().color(QPalette::Window).lightness() < 128);
 
         theme.setAppearance(QStringLiteral("light"));
         theme.apply();
         QVERIFY(!theme.isDark());
+        // Claro: fundo branco + texto/ícone escuros (contraste), sem herdar SO.
+        QVERIFY(qApp->palette().color(QPalette::WindowText).lightness() < 128);
+        QVERIFY(qApp->palette().color(QPalette::Window).lightness() > 200);
+        QCOMPARE(theme.textColor().lightness() < 128, true);
+        QCOMPARE(theme.windowColor(), QColor(255, 255, 255));
+        // Vermelho do claro é mais escuro que o do escuro (contraste).
+        const QColor negLight = theme.negativeColor();
+        theme.setAppearance(QStringLiteral("dark"));
+        theme.apply();
+        QVERIFY(theme.negativeColor().lightness() > negLight.lightness());
     }
 
 private:

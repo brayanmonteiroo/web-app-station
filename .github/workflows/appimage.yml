@@ -17,7 +17,7 @@ jobs:
     runs-on: ubuntu-24.04
     # Ubuntu 24.04 não tem KF6; build no Fedora recente (Qt/KF alinhados ao desktop atual).
     container:
-      image: fedora:44
+      image: fedora:45
 
     steps:
       - name: Install dependencies
@@ -66,13 +66,13 @@ jobs:
     runs-on: ubuntu-24.04
     # Distro mínima: sem kf6/kirigami/plasma. Só runtime genérico + fuse.
     container:
-      image: fedora:44
+      image: fedora:45
 
     steps:
       - name: Install runtime mínimo (sem KF/Plasma)
         run: |
           set -euo pipefail
-          # Nomes Fedora 44+: libwayland-client (não wayland-libs-client).
+          # Nomes Fedora 45+: libwayland-client (não wayland-libs-client).
           # libglvnd-* para OpenGL/EGL sem puxar KF/Plasma.
           dnf install -y --setopt=install_weak_deps=False \
             glibc libstdc++ libgcc zlib-ng-compat zlib \

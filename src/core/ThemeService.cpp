@@ -15,36 +15,67 @@
 
 namespace {
 
-QPalette darkFusionPalette()
+/** Paleta Fusion própria — AppImage não pode depender de GTK/Plasma do host. */
+QPalette fusionPalette(bool dark)
 {
     QPalette p;
-    const QColor window(45, 45, 45);
-    const QColor base(32, 32, 32);
-    const QColor alt(53, 53, 53);
-    const QColor text(240, 240, 240);
-    const QColor disabled(127, 127, 127);
     const QColor highlight(42, 130, 218);
-    const QColor button(60, 60, 60);
+    const QColor disabled(127, 127, 127);
 
-    p.setColor(QPalette::Window, window);
-    p.setColor(QPalette::WindowText, text);
-    p.setColor(QPalette::Base, base);
-    p.setColor(QPalette::AlternateBase, alt);
-    p.setColor(QPalette::ToolTipBase, QColor(25, 25, 25));
-    p.setColor(QPalette::ToolTipText, text);
-    p.setColor(QPalette::Text, text);
-    p.setColor(QPalette::Button, button);
-    p.setColor(QPalette::ButtonText, text);
-    p.setColor(QPalette::BrightText, Qt::red);
-    p.setColor(QPalette::Link, highlight);
-    p.setColor(QPalette::Highlight, highlight);
-    p.setColor(QPalette::HighlightedText, Qt::white);
-    p.setColor(QPalette::PlaceholderText, QColor(160, 160, 160));
-    p.setColor(QPalette::Light, QColor(80, 80, 80));
-    p.setColor(QPalette::Midlight, QColor(65, 65, 65));
-    p.setColor(QPalette::Dark, QColor(30, 30, 30));
-    p.setColor(QPalette::Mid, QColor(40, 40, 40));
-    p.setColor(QPalette::Shadow, QColor(10, 10, 10));
+    if (dark) {
+        const QColor window(45, 45, 45);
+        const QColor base(32, 32, 32);
+        const QColor alt(53, 53, 53);
+        const QColor text(240, 240, 240);
+        const QColor button(60, 60, 60);
+
+        p.setColor(QPalette::Window, window);
+        p.setColor(QPalette::WindowText, text);
+        p.setColor(QPalette::Base, base);
+        p.setColor(QPalette::AlternateBase, alt);
+        p.setColor(QPalette::ToolTipBase, QColor(25, 25, 25));
+        p.setColor(QPalette::ToolTipText, text);
+        p.setColor(QPalette::Text, text);
+        p.setColor(QPalette::Button, button);
+        p.setColor(QPalette::ButtonText, text);
+        p.setColor(QPalette::BrightText, Qt::red);
+        p.setColor(QPalette::Link, highlight);
+        p.setColor(QPalette::Highlight, highlight);
+        p.setColor(QPalette::HighlightedText, Qt::white);
+        p.setColor(QPalette::PlaceholderText, QColor(160, 160, 160));
+        p.setColor(QPalette::Light, QColor(80, 80, 80));
+        p.setColor(QPalette::Midlight, QColor(65, 65, 65));
+        p.setColor(QPalette::Dark, QColor(30, 30, 30));
+        p.setColor(QPalette::Mid, QColor(40, 40, 40));
+        p.setColor(QPalette::Shadow, QColor(10, 10, 10));
+    } else {
+        // Claro “branco” com texto/ícone escuros (contraste).
+        const QColor window(255, 255, 255);
+        const QColor base(255, 255, 255);
+        const QColor alt(245, 245, 245);
+        const QColor text(26, 26, 26);
+        const QColor button(240, 240, 240);
+
+        p.setColor(QPalette::Window, window);
+        p.setColor(QPalette::WindowText, text);
+        p.setColor(QPalette::Base, base);
+        p.setColor(QPalette::AlternateBase, alt);
+        p.setColor(QPalette::ToolTipBase, QColor(255, 255, 220));
+        p.setColor(QPalette::ToolTipText, text);
+        p.setColor(QPalette::Text, text);
+        p.setColor(QPalette::Button, button);
+        p.setColor(QPalette::ButtonText, text);
+        p.setColor(QPalette::BrightText, Qt::red);
+        p.setColor(QPalette::Link, highlight);
+        p.setColor(QPalette::Highlight, highlight);
+        p.setColor(QPalette::HighlightedText, Qt::white);
+        p.setColor(QPalette::PlaceholderText, QColor(110, 110, 110));
+        p.setColor(QPalette::Light, QColor(255, 255, 255));
+        p.setColor(QPalette::Midlight, QColor(250, 250, 250));
+        p.setColor(QPalette::Dark, QColor(160, 160, 160));
+        p.setColor(QPalette::Mid, QColor(190, 190, 190));
+        p.setColor(QPalette::Shadow, QColor(100, 100, 100));
+    }
 
     p.setColor(QPalette::Disabled, QPalette::WindowText, disabled);
     p.setColor(QPalette::Disabled, QPalette::Text, disabled);
@@ -57,7 +88,6 @@ QPalette darkFusionPalette()
 uint unpackPortalColorScheme(const QVariant &raw)
 {
     QVariant v = raw;
-    // Read() devolve QDBusVariant aninhado.
     if (v.canConvert<QDBusVariant>()) {
         v = v.value<QDBusVariant>().variant();
     }
@@ -107,8 +137,59 @@ void ThemeService::setAppearance(const QString &code)
 
 bool ThemeService::portalPrefersDark(uint colorScheme)
 {
-    // Freedesktop: 0 = no preference, 1 = prefer dark, 2 = prefer light
     return colorScheme == 1u;
+}
+
+QColor ThemeService::windowColor() const
+{
+    return m_effectiveDark ? QColor(45, 45, 45) : QColor(255, 255, 255);
+}
+
+QColor ThemeService::baseColor() const
+{
+    return m_effectiveDark ? QColor(32, 32, 32) : QColor(255, 255, 255);
+}
+
+QColor ThemeService::textColor() const
+{
+    // Ícones simbólicos e labels usam isto — sempre contraste com windowColor.
+    return m_effectiveDark ? QColor(240, 240, 240) : QColor(26, 26, 26);
+}
+
+QColor ThemeService::disabledTextColor() const
+{
+    return QColor(127, 127, 127);
+}
+
+QColor ThemeService::buttonColor() const
+{
+    return m_effectiveDark ? QColor(60, 60, 60) : QColor(240, 240, 240);
+}
+
+QColor ThemeService::highlightColor() const
+{
+    return QColor(42, 130, 218);
+}
+
+QColor ThemeService::highlightedTextColor() const
+{
+    return QColor(255, 255, 255);
+}
+
+QColor ThemeService::negativeColor() const
+{
+    // Claro: vermelho mais escuro; escuro: vermelho mais claro (contraste).
+    return m_effectiveDark ? QColor(0xf4, 0x4f, 0x4f) : QColor(0xc0, 0x39, 0x2b);
+}
+
+QColor ThemeService::positiveColor() const
+{
+    return m_effectiveDark ? QColor(0x3d, 0xd4, 0x7c) : QColor(0x27, 0xae, 0x60);
+}
+
+QColor ThemeService::neutralColor() const
+{
+    return m_effectiveDark ? QColor(0xff, 0xb3, 0x4f) : QColor(0xf6, 0x74, 0x00);
 }
 
 bool ThemeService::resolveSystemDark() const
@@ -152,11 +233,6 @@ void ThemeService::applyPalette(bool dark)
     if (!app) {
         return;
     }
-    if (dark) {
-        app->setPalette(darkFusionPalette());
-    } else {
-        app->setPalette(QPalette());
-    }
 
 #if QT_VERSION >= QT_VERSION_CHECK(6, 8, 0)
     if (app->styleHints()) {
@@ -164,6 +240,7 @@ void ThemeService::applyPalette(bool dark)
             dark ? Qt::ColorScheme::Dark : Qt::ColorScheme::Light);
     }
 #endif
+    app->setPalette(fusionPalette(dark));
 }
 
 void ThemeService::apply()
@@ -177,12 +254,10 @@ void ThemeService::apply()
     } else {
         dark = resolveSystemDark();
     }
-    const bool changed = (m_effectiveDark != dark);
     m_effectiveDark = dark;
     applyPalette(dark);
-    if (changed) {
-        Q_EMIT effectiveChanged();
-    }
+    // Sempre: QML (icon.color / Theme.*) precisa refrescar ao mudar Aparência.
+    Q_EMIT effectiveChanged();
 }
 
 void ThemeService::connectPortal()

@@ -5,12 +5,17 @@ import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
 
 Kirigami.ScrollablePage {
+    id: page
     title: i18n("Sobre")
+    titleDelegate: AppMenuTitle {
+        text: page.title
+    }
 
     actions: [
         Kirigami.Action {
             text: i18n("Voltar")
             icon.name: "go-previous-symbolic"
+            icon.color: App.themeService.textColor
             onTriggered: pageStack.pop()
         }
     ]
