@@ -217,20 +217,7 @@ for qmlroot in /usr/lib64/qt6/qml /usr/lib64/qml /usr/lib/qt6/qml; do
   done
 done
 
-# Ícones mínimos no AppDir (não depender do tema do DE do host).
-for icondir in /usr/share/icons/breeze /usr/share/icons/breeze-dark \
-               /usr/share/icons/hicolor; do
-  if [[ -d "$icondir" ]]; then
-    base="$(basename "$icondir")"
-    mkdir -p "$APPDIR/usr/share/icons"
-    if [[ ! -d "$APPDIR/usr/share/icons/$base" ]]; then
-      echo "==> Copiando ícones $base..."
-      cp -a "$icondir" "$APPDIR/usr/share/icons/" || true
-    fi
-  fi
-done
-# Garante o ícone do app mesmo se hicolor do sistema sobrescrever parcialmente.
-# Gear Lever / GNOME usam StartupWMClass=webappstation + estes PNGs do AppDir.
+# Garante o ícone do app no hicolor do AppDir (Gear Lever / GNOME / docks).
 mkdir -p "$APPDIR/usr/share/icons/hicolor/scalable/apps" \
   "$APPDIR/usr/share/icons/hicolor/256x256/apps" \
   "$APPDIR/usr/share/icons/hicolor/48x48/apps"
