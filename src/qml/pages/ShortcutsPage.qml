@@ -17,7 +17,7 @@ Controls.Page {
 
         Controls.ToolButton {
             text: qsTranslate("WebAppStation", "Voltar")
-            icon.name: "go-previous-symbolic"
+            icon.source: "qrc:/icons/ui/back.svg"
             icon.color: App.themeService.textColor
             onClicked: {
                 if (page.stackView) {

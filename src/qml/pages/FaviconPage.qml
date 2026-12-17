@@ -25,7 +25,7 @@ Controls.Page {
 
         Controls.ToolButton {
             text: qsTranslate("WebAppStation", "Cancelar")
-            icon.name: "dialog-cancel-symbolic"
+            icon.source: "qrc:/icons/ui/cancel.svg"
             icon.color: App.themeService.textColor
             onClicked: {
                 if (page.stackView) {

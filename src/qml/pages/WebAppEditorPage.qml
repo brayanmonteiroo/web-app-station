@@ -86,14 +86,14 @@ Controls.Page {
 
         Controls.ToolButton {
             text: qsTranslate("WebAppStation", "Salvar")
-            icon.name: "dialog-ok-symbolic"
+            icon.source: "qrc:/icons/ui/ok.svg"
             icon.color: App.themeService.positiveColor
             enabled: nameField.text.trim().length > 0 && urlField.text.trim().length > 0
             onClicked: page.save()
         }
         Controls.ToolButton {
             text: qsTranslate("WebAppStation", "Cancelar")
-            icon.name: "dialog-cancel-symbolic"
+            icon.source: "qrc:/icons/ui/cancel.svg"
             icon.color: App.themeService.textColor
             onClicked: {
                 if (page.stackView) {

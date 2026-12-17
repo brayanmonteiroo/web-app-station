@@ -41,7 +41,7 @@ Controls.Page {
 
         Controls.ToolButton {
             text: qsTranslate("WebAppStation", "Atualizações")
-            icon.name: "system-software-update-symbolic"
+            icon.source: "qrc:/icons/ui/update.svg"
             icon.color: App.themeService.neutralColor
             visible: App.updateService.appImage && !App.updateService.updatesDisabled()
             enabled: !App.updateService.busy
@@ -49,7 +49,7 @@ Controls.Page {
         }
         Controls.ToolButton {
             text: qsTranslate("WebAppStation", "Adicionar")
-            icon.name: "list-add-symbolic"
+            icon.source: "qrc:/icons/ui/add.svg"
             icon.color: App.themeService.positiveColor
             enabled: App.hasBrowsers
             Controls.ToolTip.visible: hovered
@@ -60,21 +60,21 @@ Controls.Page {
         }
         Controls.ToolButton {
             text: qsTranslate("WebAppStation", "Editar")
-            icon.name: "document-edit-symbolic"
+            icon.source: "qrc:/icons/ui/edit.svg"
             icon.color: App.themeService.textColor
             enabled: list.currentIndex >= 0
             onClicked: page.openEditPage()
         }
         Controls.ToolButton {
             text: qsTranslate("WebAppStation", "Remover")
-            icon.name: "edit-delete-symbolic"
+            icon.source: "qrc:/icons/ui/delete.svg"
             icon.color: App.themeService.negativeColor
             enabled: list.currentIndex >= 0
             onClicked: deleteDialog.open()
         }
         Controls.ToolButton {
             text: qsTranslate("WebAppStation", "Abrir")
-            icon.name: "media-playback-start-symbolic"
+            icon.source: "qrc:/icons/ui/open.svg"
             icon.color: App.themeService.highlightColor
             enabled: list.currentIndex >= 0
             onClicked: App.launchWebApp(list.currentIndex)
@@ -172,7 +172,7 @@ Controls.Page {
         Controls.Button {
             Layout.alignment: Qt.AlignHCenter
             text: qsTranslate("WebAppStation", "Adicionar")
-            icon.name: "list-add-symbolic"
+            icon.source: "qrc:/icons/ui/add.svg"
             icon.color: App.themeService.positiveColor
             enabled: App.hasBrowsers
             onClicked: page.openAddPage()

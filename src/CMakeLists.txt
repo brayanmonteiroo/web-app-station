@@ -51,10 +51,22 @@ set(_app_icon_png "${CMAKE_SOURCE_DIR}/resources/icons/org.kde.webappstation.png
 set_source_files_properties("${_app_icon_png}" PROPERTIES
     QT_RESOURCE_ALIAS "org.kde.webappstation.png"
 )
+set(_ui_icon_names
+    menu update add edit delete open ok cancel back shortcuts about exit
+)
+set(_ui_icon_files)
+foreach(_name IN LISTS _ui_icon_names)
+    set(_svg "${CMAKE_SOURCE_DIR}/resources/icons/ui/${_name}.svg")
+    set_source_files_properties("${_svg}" PROPERTIES
+        QT_RESOURCE_ALIAS "ui/${_name}.svg"
+    )
+    list(APPEND _ui_icon_files "${_svg}")
+endforeach()
 qt_add_resources(webappstation "app_icons"
     PREFIX "/icons"
     FILES
         "${_app_icon_png}"
+        ${_ui_icon_files}
 )
 
 target_link_libraries(webappstation

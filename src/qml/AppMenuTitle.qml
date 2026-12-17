@@ -19,7 +19,7 @@ Controls.ToolBar {
         Controls.ToolButton {
             id: menuBtn
             display: Controls.AbstractButton.IconOnly
-            icon.name: "application-menu-symbolic"
+            icon.source: "qrc:/icons/ui/menu.svg"
             icon.color: App.themeService.textColor
             Accessible.name: qsTranslate("WebAppStation", "Menu")
             Controls.ToolTip.visible: hovered

@@ -144,7 +144,7 @@ Controls.ApplicationWindow {
         }
         Controls.MenuItem {
             text: qsTranslate("WebAppStation", "Atalhos de teclado")
-            icon.name: "configure-shortcuts-symbolic"
+            icon.source: "qrc:/icons/ui/shortcuts.svg"
             icon.color: App.themeService.textColor
             onTriggered: pageStack.push(Qt.createComponent("WebAppStation", "ShortcutsPage"), {
                 appWindow: root,
@@ -153,7 +153,7 @@ Controls.ApplicationWindow {
         }
         Controls.MenuItem {
             text: qsTranslate("WebAppStation", "Sobre")
-            icon.name: "help-about-symbolic"
+            icon.source: "qrc:/icons/ui/about.svg"
             icon.color: App.themeService.textColor
             onTriggered: pageStack.push(Qt.createComponent("WebAppStation", "AboutPage"), {
                 appWindow: root,
@@ -163,7 +163,7 @@ Controls.ApplicationWindow {
         Controls.MenuSeparator {}
         Controls.MenuItem {
             text: qsTranslate("WebAppStation", "Sair")
-            icon.name: "application-exit-symbolic"
+            icon.source: "qrc:/icons/ui/exit.svg"
             icon.color: App.themeService.textColor
             onTriggered: Qt.quit()
         }
