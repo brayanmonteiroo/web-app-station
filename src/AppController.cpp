@@ -3,10 +3,11 @@
 
 #include "Paths.h"
 
-#include <KLocalizedString>
-
+#include <QCoreApplication>
 #include <QDir>
+#include <QFileDialog>
 #include <QFileInfo>
+#include <QStandardPaths>
 
 WebAppListModel::WebAppListModel(WebAppManager *manager, QObject *parent)
     : QAbstractListModel(parent)
@@ -117,24 +118,27 @@ AppController::AppController(QObject *parent)
 QVariantList AppController::categories() const
 {
     // IDs = Main Categories do freedesktop (evita "Achados e perdidos" no KDE).
-    // Textos-fonte em pt_BR; inglês via po/en_GB (KI18n ignora po/en).
+    // Textos-fonte em pt_BR; inglês via QTranslator (translations/webappstation_en.ts).
+    auto tr = [](const char *text) {
+        return QCoreApplication::translate("WebAppStation", text);
+    };
     return {
         QVariantMap{{QStringLiteral("id"), QStringLiteral("Network")},
-                    {QStringLiteral("name"), i18n("Internet")}},
+                    {QStringLiteral("name"), tr("Internet")}},
         QVariantMap{{QStringLiteral("id"), QStringLiteral("Utility")},
-                    {QStringLiteral("name"), i18n("Acessórios")}},
+                    {QStringLiteral("name"), tr("Acessórios")}},
         QVariantMap{{QStringLiteral("id"), QStringLiteral("Game")},
-                    {QStringLiteral("name"), i18n("Jogos")}},
+                    {QStringLiteral("name"), tr("Jogos")}},
         QVariantMap{{QStringLiteral("id"), QStringLiteral("Graphics")},
-                    {QStringLiteral("name"), i18n("Gráficos")}},
+                    {QStringLiteral("name"), tr("Gráficos")}},
         QVariantMap{{QStringLiteral("id"), QStringLiteral("Office")},
-                    {QStringLiteral("name"), i18n("Escritório")}},
+                    {QStringLiteral("name"), tr("Escritório")}},
         QVariantMap{{QStringLiteral("id"), QStringLiteral("AudioVideo")},
-                    {QStringLiteral("name"), i18n("Som e vídeo")}},
+                    {QStringLiteral("name"), tr("Som e vídeo")}},
         QVariantMap{{QStringLiteral("id"), QStringLiteral("Development")},
-                    {QStringLiteral("name"), i18n("Programação")}},
+                    {QStringLiteral("name"), tr("Programação")}},
         QVariantMap{{QStringLiteral("id"), QStringLiteral("Education")},
-                    {QStringLiteral("name"), i18n("Educação")}},
+                    {QStringLiteral("name"), tr("Educação")}},
     };
 }
 
@@ -187,6 +191,21 @@ int AppController::browserIndexForName(const QString &name) const
     return 0;
 }
 
+QString AppController::pickIconFile() const
+{
+    const QString pictures =
+        QStandardPaths::writableLocation(QStandardPaths::PicturesLocation);
+    const QString startDir =
+        QDir(pictures).exists() ? pictures : QDir::homePath();
+    return QFileDialog::getOpenFileName(
+        nullptr,
+        QCoreApplication::translate("WebAppStation", "Escolher ícone"),
+        startDir,
+        QCoreApplication::translate(
+            "WebAppStation",
+            "Imagens (*.png *.svg *.jpg *.jpeg *.webp *.ico *.xpm)"));
+}
+
 void AppController::refresh()
 {
     reloadBrowsers();
@@ -237,9 +256,19 @@ bool AppController::editWebApp(int index, const QVariantMap &data)
         return false;
     }
 
-    Browser browser = m_manager.installedBrowsers().isEmpty()
-        ? Browser{}
-        : browserFromIndex(browserIndexForName(existing.browserName()));
+    Browser browser;
+    if (data.contains(QStringLiteral("browserIndex"))) {
+        bool okIdx = false;
+        const int idx = data.value(QStringLiteral("browserIndex")).toInt(&okIdx);
+        if (okIdx) {
+            browser = browserFromIndex(idx);
+        }
+    }
+    if (browser.name.isEmpty()) {
+        browser = m_manager.installedBrowsers().isEmpty()
+            ? Browser{}
+            : browserFromIndex(browserIndexForName(existing.browserName()));
+    }
     if (browser.name.isEmpty()) {
         // Keep exec builder working with stored browser name if possible
         browser.name = existing.browserName();

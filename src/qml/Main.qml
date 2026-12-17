@@ -2,36 +2,16 @@
 import QtQuick
 import QtQuick.Controls as Controls
 import QtQuick.Layouts
-import org.kde.kirigami as Kirigami
+import WebAppStation
 
-Kirigami.ApplicationWindow {
+Controls.ApplicationWindow {
     id: root
-    title: i18n("Aplicativos Web")
-    minimumWidth: Kirigami.Units.gridUnit * 28
-    minimumHeight: Kirigami.Units.gridUnit * 24
-    width: Kirigami.Units.gridUnit * 46
-    height: Kirigami.Units.gridUnit * 34
-
-    // Paleta Fusion própria (ThemeService). Portal só escolhe claro/escuro
-    // em "Sistema" — não herdamos cores GTK/Plasma (AppImage self-contained).
-    // Kirigami exige redefinir o conjunto ao usar inherit:false.
-    Kirigami.Theme.colorSet: Kirigami.Theme.Window
-    Kirigami.Theme.inherit: false
-    Kirigami.Theme.backgroundColor: App.themeService.windowColor
-    Kirigami.Theme.alternateBackgroundColor: App.themeService.baseColor
-    Kirigami.Theme.textColor: App.themeService.textColor
-    Kirigami.Theme.disabledTextColor: App.themeService.disabledTextColor
-    Kirigami.Theme.highlightColor: App.themeService.highlightColor
-    Kirigami.Theme.highlightedTextColor: App.themeService.highlightedTextColor
-    Kirigami.Theme.activeTextColor: App.themeService.textColor
-    Kirigami.Theme.activeBackgroundColor: App.themeService.buttonColor
-    Kirigami.Theme.linkColor: App.themeService.highlightColor
-    Kirigami.Theme.visitedLinkColor: App.themeService.highlightColor
-    Kirigami.Theme.negativeTextColor: App.themeService.negativeColor
-    Kirigami.Theme.neutralTextColor: App.themeService.neutralColor
-    Kirigami.Theme.positiveTextColor: App.themeService.positiveColor
-    Kirigami.Theme.hoverColor: App.themeService.buttonColor
-    Kirigami.Theme.focusColor: App.themeService.highlightColor
+    visible: true
+    title: qsTranslate("WebAppStation", "Aplicativos Web")
+    minimumWidth: 500
+    minimumHeight: 420
+    width: 820
+    height: 600
 
     palette.window: App.themeService.windowColor
     palette.windowText: App.themeService.textColor
@@ -45,102 +25,14 @@ Kirigami.ApplicationWindow {
     palette.placeholderText: App.themeService.disabledTextColor
     palette.link: App.themeService.highlightColor
 
-    // Evita coluna estreita ao lado da lista (formulário cortado)
-    pageStack.columnView.columnResizeMode: Kirigami.ColumnView.SingleColumn
-    pageStack.globalToolBar.colorSet: Kirigami.Theme.Window
-    // Voltar/Cancelar nas páginas bastam — setas do Kirigami são redundantes.
-    pageStack.globalToolBar.showNavigationButtons: Kirigami.ApplicationHeaderStyle.NoNavigationButtons
+    color: App.themeService.windowColor
 
-    pageStack.initialPage: WebAppListPage {}
-
-    // Sem GlobalDrawer.isMenu: o HandleButton do Kirigami usa Theme.Header com
-    // inherit:false (ícone branco no tema claro). Menu + hambúrguer nossos.
-    Controls.Menu {
-        id: appMenu
-
-        Controls.Menu {
-            title: i18n("Idioma")
-            Controls.MenuItem {
-                text: i18n("Português")
-                checkable: true
-                checked: App.localeService.language === "pt_BR"
-                onTriggered: {
-                    App.localeService.setLanguage("pt_BR")
-                    languageRestartDialog.open()
-                }
-            }
-            Controls.MenuItem {
-                text: i18n("English")
-                checkable: true
-                checked: App.localeService.language === "en"
-                onTriggered: {
-                    App.localeService.setLanguage("en")
-                    languageRestartDialog.open()
-                }
-            }
-            Controls.MenuItem {
-                text: i18n("Sistema")
-                checkable: true
-                checked: App.localeService.language === "system"
-                onTriggered: {
-                    App.localeService.setLanguage("system")
-                    languageRestartDialog.open()
-                }
-            }
+    function iconUrl(icon) {
+        const s = String(icon || "org.kde.webappstation")
+        if (s.indexOf("/") >= 0) {
+            return s.startsWith("file:") ? s : ("file://" + s)
         }
-        Controls.Menu {
-            title: i18n("Aparência")
-            Controls.MenuItem {
-                text: i18n("Sistema")
-                checkable: true
-                checked: App.themeService.appearance === "system"
-                onTriggered: App.themeService.setAppearance("system")
-            }
-            Controls.MenuItem {
-                text: i18n("Claro")
-                checkable: true
-                checked: App.themeService.appearance === "light"
-                onTriggered: App.themeService.setAppearance("light")
-            }
-            Controls.MenuItem {
-                text: i18n("Escuro")
-                checkable: true
-                checked: App.themeService.appearance === "dark"
-                onTriggered: App.themeService.setAppearance("dark")
-            }
-        }
-        Controls.MenuItem {
-            text: i18n("Atalhos de teclado")
-            icon.name: "configure-shortcuts-symbolic"
-            icon.color: App.themeService.textColor
-            onTriggered: root.pageStack.push(Qt.createComponent("org.kde.webappstation", "ShortcutsPage"))
-        }
-        Controls.MenuItem {
-            text: i18n("Sobre")
-            icon.name: "help-about-symbolic"
-            icon.color: App.themeService.textColor
-            onTriggered: root.pageStack.push(Qt.createComponent("org.kde.webappstation", "AboutPage"))
-        }
-        Controls.MenuSeparator {}
-        Controls.MenuItem {
-            text: i18n("Sair")
-            icon.name: "application-exit-symbolic"
-            icon.color: App.themeService.textColor
-            onTriggered: Qt.quit()
-        }
-    }
-
-    Shortcut {
-        sequences: [StandardKey.Quit, "Ctrl+Q"]
-        onActivated: Qt.quit()
-    }
-    Shortcut {
-        sequence: "Ctrl+K"
-        onActivated: root.pageStack.push(Qt.createComponent("org.kde.webappstation", "ShortcutsPage"))
-    }
-    Shortcut {
-        sequence: "F1"
-        onActivated: root.pageStack.push(Qt.createComponent("org.kde.webappstation", "AboutPage"))
+        return "image://theme/" + s
     }
 
     function openAppMenu(anchor) {
@@ -151,16 +43,161 @@ Kirigami.ApplicationWindow {
         }
     }
 
+    function showPassiveNotification(message) {
+        toastLabel.text = message
+        toastBanner.visible = true
+        toastTimer.restart()
+    }
+
+    Controls.StackView {
+        id: pageStack
+        anchors.fill: parent
+        initialItem: WebAppListPage {
+            appWindow: root
+            stackView: pageStack
+        }
+    }
+
+    Rectangle {
+        id: toastBanner
+        visible: false
+        anchors.horizontalCenter: parent.horizontalCenter
+        anchors.bottom: parent.bottom
+        anchors.bottomMargin: 16
+        width: Math.min(parent.width - 32, toastLabel.implicitWidth + 32)
+        height: toastLabel.implicitHeight + 18
+        radius: 6
+        color: App.themeService.buttonColor
+        border.color: App.themeService.highlightColor
+        border.width: 1
+        z: 100
+
+        Controls.Label {
+            id: toastLabel
+            anchors.centerIn: parent
+            width: Math.min(implicitWidth, toastBanner.width - 24)
+            wrapMode: Text.WordWrap
+            horizontalAlignment: Text.AlignHCenter
+            color: App.themeService.textColor
+        }
+
+        Timer {
+            id: toastTimer
+            interval: 4000
+            onTriggered: toastBanner.visible = false
+        }
+    }
+
+    Controls.Menu {
+        id: appMenu
+
+        Controls.Menu {
+            title: qsTranslate("WebAppStation", "Idioma")
+            Controls.MenuItem {
+                text: qsTranslate("WebAppStation", "Português")
+                checkable: true
+                checked: App.localeService.language === "pt_BR"
+                onTriggered: {
+                    App.localeService.setLanguage("pt_BR")
+                    languageRestartDialog.open()
+                }
+            }
+            Controls.MenuItem {
+                text: qsTranslate("WebAppStation", "English")
+                checkable: true
+                checked: App.localeService.language === "en"
+                onTriggered: {
+                    App.localeService.setLanguage("en")
+                    languageRestartDialog.open()
+                }
+            }
+            Controls.MenuItem {
+                text: qsTranslate("WebAppStation", "Sistema")
+                checkable: true
+                checked: App.localeService.language === "system"
+                onTriggered: {
+                    App.localeService.setLanguage("system")
+                    languageRestartDialog.open()
+                }
+            }
+        }
+        Controls.Menu {
+            title: qsTranslate("WebAppStation", "Aparência")
+            Controls.MenuItem {
+                text: qsTranslate("WebAppStation", "Sistema")
+                checkable: true
+                checked: App.themeService.appearance === "system"
+                onTriggered: App.themeService.setAppearance("system")
+            }
+            Controls.MenuItem {
+                text: qsTranslate("WebAppStation", "Claro")
+                checkable: true
+                checked: App.themeService.appearance === "light"
+                onTriggered: App.themeService.setAppearance("light")
+            }
+            Controls.MenuItem {
+                text: qsTranslate("WebAppStation", "Escuro")
+                checkable: true
+                checked: App.themeService.appearance === "dark"
+                onTriggered: App.themeService.setAppearance("dark")
+            }
+        }
+        Controls.MenuItem {
+            text: qsTranslate("WebAppStation", "Atalhos de teclado")
+            icon.name: "configure-shortcuts-symbolic"
+            icon.color: App.themeService.textColor
+            onTriggered: pageStack.push(Qt.createComponent("WebAppStation", "ShortcutsPage"), {
+                appWindow: root,
+                stackView: pageStack
+            })
+        }
+        Controls.MenuItem {
+            text: qsTranslate("WebAppStation", "Sobre")
+            icon.name: "help-about-symbolic"
+            icon.color: App.themeService.textColor
+            onTriggered: pageStack.push(Qt.createComponent("WebAppStation", "AboutPage"), {
+                appWindow: root,
+                stackView: pageStack
+            })
+        }
+        Controls.MenuSeparator {}
+        Controls.MenuItem {
+            text: qsTranslate("WebAppStation", "Sair")
+            icon.name: "application-exit-symbolic"
+            icon.color: App.themeService.textColor
+            onTriggered: Qt.quit()
+        }
+    }
+
+    Shortcut {
+        sequences: [StandardKey.Quit, "Ctrl+Q", "Ctrl+W"]
+        onActivated: Qt.quit()
+    }
+    Shortcut {
+        sequence: "Ctrl+K"
+        onActivated: pageStack.push(Qt.createComponent("WebAppStation", "ShortcutsPage"), {
+            appWindow: root,
+            stackView: pageStack
+        })
+    }
+    Shortcut {
+        sequence: "F1"
+        onActivated: pageStack.push(Qt.createComponent("WebAppStation", "AboutPage"), {
+            appWindow: root,
+            stackView: pageStack
+        })
+    }
+
     Connections {
         target: App.updateService
         function onUpdateMessage(message) {
-            applicationWindow().showPassiveNotification(message)
+            root.showPassiveNotification(message)
         }
         function onUpToDate() {
-            applicationWindow().showPassiveNotification(i18n("Já está na versão mais recente."))
+            root.showPassiveNotification(qsTranslate("WebAppStation", "Já está na versão mais recente."))
         }
         function onUpdateFailed(error) {
-            applicationWindow().showPassiveNotification(error)
+            root.showPassiveNotification(error)
         }
         function onUpdateApplied(path) {
             restartDialog.appImagePath = path
@@ -171,7 +208,7 @@ Kirigami.ApplicationWindow {
     Connections {
         target: App.localeService
         function onRestartFailed(error) {
-            applicationWindow().showPassiveNotification(error)
+            root.showPassiveNotification(error)
         }
     }
 
@@ -196,14 +233,14 @@ Kirigami.ApplicationWindow {
 
     Controls.Dialog {
         id: consentDialog
-        title: i18n("Verificar atualizações?")
+        title: qsTranslate("WebAppStation", "Verificar atualizações?")
         modal: true
+        width: 420
         anchors.centerIn: parent
         standardButtons: Controls.Dialog.Yes | Controls.Dialog.No
         contentItem: Controls.Label {
-            text: i18n("Deseja que a Estação de Aplicativos Web verifique atualizações automaticamente quando aberto pelo AppImage?")
+            text: qsTranslate("WebAppStation", "Deseja que a Estação de Aplicativos Web verifique atualizações automaticamente quando aberto pelo AppImage?")
             wrapMode: Text.WordWrap
-            width: Kirigami.Units.gridUnit * 24
         }
         onAccepted: {
             App.updateService.savePref(true)
@@ -215,17 +252,17 @@ Kirigami.ApplicationWindow {
     Controls.Dialog {
         id: restartDialog
         property string appImagePath: ""
-        title: i18n("Atualização instalada")
+        title: qsTranslate("WebAppStation", "Atualização instalada")
         modal: true
+        width: 420
         anchors.centerIn: parent
         contentItem: Controls.Label {
-            text: i18n("A atualização foi aplicada. Reiniciar agora?")
+            text: qsTranslate("WebAppStation", "A atualização foi aplicada. Reiniciar agora?")
             wrapMode: Text.WordWrap
-            width: Kirigami.Units.gridUnit * 24
         }
         footer: Controls.DialogButtonBox {
             Controls.Button {
-                text: i18n("Reiniciar agora")
+                text: qsTranslate("WebAppStation", "Reiniciar agora")
                 Controls.DialogButtonBox.buttonRole: Controls.DialogButtonBox.AcceptRole
                 onClicked: {
                     restartDialog.close()
@@ -233,7 +270,7 @@ Kirigami.ApplicationWindow {
                 }
             }
             Controls.Button {
-                text: i18n("Depois")
+                text: qsTranslate("WebAppStation", "Depois")
                 Controls.DialogButtonBox.buttonRole: Controls.DialogButtonBox.RejectRole
                 onClicked: restartDialog.close()
             }
@@ -242,17 +279,17 @@ Kirigami.ApplicationWindow {
 
     Controls.Dialog {
         id: languageRestartDialog
-        title: i18n("Idioma")
+        title: qsTranslate("WebAppStation", "Idioma")
         modal: true
+        width: 420
         anchors.centerIn: parent
         contentItem: Controls.Label {
-            text: i18n("Reinicie o aplicativo para aplicar o idioma.")
+            text: qsTranslate("WebAppStation", "Reinicie o aplicativo para aplicar o idioma.")
             wrapMode: Text.WordWrap
-            width: Kirigami.Units.gridUnit * 24
         }
         footer: Controls.DialogButtonBox {
             Controls.Button {
-                text: i18n("Reiniciar agora")
+                text: qsTranslate("WebAppStation", "Reiniciar agora")
                 Controls.DialogButtonBox.buttonRole: Controls.DialogButtonBox.AcceptRole
                 onClicked: {
                     languageRestartDialog.close()
@@ -260,7 +297,7 @@ Kirigami.ApplicationWindow {
                 }
             }
             Controls.Button {
-                text: i18n("Depois")
+                text: qsTranslate("WebAppStation", "Depois")
                 Controls.DialogButtonBox.buttonRole: Controls.DialogButtonBox.RejectRole
                 onClicked: languageRestartDialog.close()
             }

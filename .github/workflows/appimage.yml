@@ -24,12 +24,9 @@ jobs:
       - name: Install dependencies
         run: |
           dnf install -y \
-            git cmake ninja-build gcc-c++ extra-cmake-modules gettext \
-            glibc-langpack-en binutils python3 \
-            qt6-qtbase-devel qt6-qtdeclarative-devel qt6-qtwayland \
-            kf6-kirigami-devel kf6-ki18n-devel kf6-kcoreaddons-devel \
-            kf6-kconfig-devel kf6-kiconthemes-devel kf6-qqc2-desktop-style \
-            kf6-kirigami kf6-breeze-icons \
+            git cmake ninja-build gcc-c++ \
+            binutils python3 \
+            qt6-qtbase-devel qt6-qtdeclarative-devel qt6-qttools-devel qt6-qtwayland \
             zsync curl file which desktop-file-utils patchelf
           command -v qmake6 || command -v qmake-qt6
           dnf install -y fuse fuse-libs || true
@@ -113,9 +110,8 @@ jobs:
           /tmp/webappstation.AppImage --appimage-extract
 
           test -x squashfs-root/usr/bin/webappstation
-          test -n "$(find squashfs-root/usr/lib -name 'libKF6I18n.so*' | head -n1)"
-          test -n "$(find squashfs-root -path '*kirigami*' | head -n1)"
-          test ! -d squashfs-root/usr/qml/org/kde/qqc2desktopstyle
+          test -z "$(find squashfs-root/usr/lib -name 'libKF6*.so*' -o -name 'libKirigami*.so*' | head -n1)"
+          test ! -d squashfs-root/usr/qml/org/kde
           test -f squashfs-root/usr/share/icons/hicolor/scalable/apps/org.kde.webappstation.svg
 
           # Resolver só libs do AppDir (simula Arch limpo / Hyprland sem KF).
@@ -196,7 +192,7 @@ jobs:
           for req in (
               "libQt6Core.so.6",
               "libQt6QuickControls2Fusion.so.6",
-              "libKirigamiPlatform.so.6",
+              "libQt6Widgets.so.6",
               "libjpeg.so.62",
           ):
               link = os.path.join(root, req)
@@ -207,19 +203,6 @@ jobs:
               path = resolve(link)
               print(f"load {req}")
               ctypes.CDLL(path, mode=ctypes.RTLD_GLOBAL)
-          # KF 6.13+ (F40): libKirigami; KF mais novo pode ter Controls.
-          kiri = None
-          for cand in ("libKirigami.so.6", "libKirigamiControls.so.6"):
-              link = os.path.join(root, cand)
-              if os.path.exists(link):
-                  kiri = cand
-                  break
-          if not kiri:
-              print("MISSING libKirigami.so.6 (ou libKirigamiControls.so.6)", file=sys.stderr)
-              failed = True
-          else:
-              print(f"load {kiri}")
-              ctypes.CDLL(resolve(os.path.join(root, kiri)), mode=ctypes.RTLD_GLOBAL)
 
           if failed:
               sys.exit(1)

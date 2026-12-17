@@ -8,6 +8,7 @@
 #include <QFile>
 #include <QFileInfo>
 #include <QFutureWatcher>
+#include <QIcon>
 #include <QImage>
 #include <QNetworkAccessManager>
 #include <QNetworkReply>
@@ -19,6 +20,90 @@
 #include <QtConcurrent>
 
 #include <algorithm>
+
+namespace {
+
+constexpr int kHttpTimeoutMs = 4000;
+
+QNetworkRequest makeRequest(const QUrl &url)
+{
+    QNetworkRequest req(url);
+    req.setTransferTimeout(kHttpTimeoutMs);
+    req.setHeader(
+        QNetworkRequest::UserAgentHeader,
+        QStringLiteral("Mozilla/5.0 (X11; Linux x86_64) WebAppStation/1.0"));
+    return req;
+}
+
+QString extractAttr(const QString &tag, const QString &attrName)
+{
+    const QRegularExpression re(
+        QStringLiteral(R"re(\b%1\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+)))re")
+            .arg(attrName),
+        QRegularExpression::CaseInsensitiveOption);
+    const QRegularExpressionMatch m = re.match(tag);
+    if (!m.hasMatch()) {
+        return {};
+    }
+    if (!m.captured(1).isEmpty()) {
+        return m.captured(1);
+    }
+    if (!m.captured(2).isEmpty()) {
+        return m.captured(2);
+    }
+    return m.captured(3);
+}
+
+QStringList extractHtmlIconCandidates(const QString &html)
+{
+    QStringList out;
+
+    // 1) <link ... rel="...icon..." ... href="..."> (qualquer ordem de atributos)
+    const QRegularExpression linkTagRe(
+        QStringLiteral(R"re(<link\b[^>]*>)re"),
+        QRegularExpression::CaseInsensitiveOption);
+    auto linkIt = linkTagRe.globalMatch(html);
+    while (linkIt.hasNext()) {
+        const QString tag = linkIt.next().captured(0);
+        const QString rel = extractAttr(tag, QStringLiteral("rel")).toLower();
+        if (rel.contains(QStringLiteral("icon"))) {
+            const QString href = extractAttr(tag, QStringLiteral("href"));
+            if (!href.isEmpty()) {
+                out.append(href);
+            }
+        }
+    }
+
+    // 2) <meta name="msapplication-*" content="..."> e <meta property="og:image" content="...">
+    static const QStringList msMetaNames = {
+        QStringLiteral("msapplication-tileimage"),
+        QStringLiteral("msapplication-square310x310logo"),
+        QStringLiteral("msapplication-square150x150logo"),
+        QStringLiteral("msapplication-square70x70logo"),
+    };
+    const QRegularExpression metaTagRe(
+        QStringLiteral(R"re(<meta\b[^>]*>)re"),
+        QRegularExpression::CaseInsensitiveOption);
+    auto metaIt = metaTagRe.globalMatch(html);
+    while (metaIt.hasNext()) {
+        const QString tag = metaIt.next().captured(0);
+        const QString name = extractAttr(tag, QStringLiteral("name")).toLower();
+        const QString prop =
+            extractAttr(tag, QStringLiteral("property")).toLower();
+        if (msMetaNames.contains(name)
+            || prop == QStringLiteral("og:image")) {
+            const QString content =
+                extractAttr(tag, QStringLiteral("content"));
+            if (!content.isEmpty()) {
+                out.append(content);
+            }
+        }
+    }
+
+    return out;
+}
+
+} // namespace
 
 FaviconService::FaviconService(QObject *parent)
     : QObject(parent)
@@ -36,7 +121,7 @@ void FaviconService::setBusy(bool busy)
 
 QString FaviconService::guessThemeIcon(const QString &url) const
 {
-    QUrl parsed(url);
+    const QUrl parsed(url);
     if (!parsed.isValid()) {
         return {};
     }
@@ -44,22 +129,39 @@ QString FaviconService::guessThemeIcon(const QString &url) const
     if (host.startsWith(QStringLiteral("www."))) {
         host = host.mid(4);
     }
-    const QString domain = host.section(QLatin1Char('.'), 0, 0);
-    if (domain.isEmpty()) {
+    const QStringList parts = host.split(QLatin1Char('.'), Qt::SkipEmptyParts);
+    if (parts.isEmpty()) {
         return {};
     }
 
-    if ((domain == QStringLiteral("google")
-         && host.contains(QStringLiteral("mail")))
-        || (domain == QStringLiteral("mail")
-            && host.contains(QStringLiteral("google")))
-        || domain == QStringLiteral("gmail")) {
-        return QStringLiteral("web-google-gmail");
+    QString subdomain;
+    QString domain = parts.first();
+    if (parts.size() >= 3) {
+        subdomain = parts.first();
+        domain = parts.at(parts.size() - 2);
     }
-    if (domain == QStringLiteral("youtube")) {
-        return QStringLiteral("web-google-youtube");
+
+    QStringList candidates;
+    if (domain == QStringLiteral("google") && !subdomain.isEmpty()) {
+        if (subdomain == QStringLiteral("mail")) {
+            candidates << QStringLiteral("web-google-gmail");
+        } else {
+            candidates << QStringLiteral("web-google-%1").arg(subdomain);
+        }
+    } else if (domain == QStringLiteral("gmail")) {
+        candidates << QStringLiteral("web-google-gmail");
+    } else if (domain == QStringLiteral("youtube")) {
+        candidates << QStringLiteral("web-google-youtube");
     }
-    return QStringLiteral("web-%1").arg(domain);
+    candidates << QStringLiteral("web-%1").arg(domain);
+    candidates << domain;
+
+    for (const QString &candidate : candidates) {
+        if (!candidate.isEmpty() && QIcon::hasThemeIcon(candidate)) {
+            return candidate;
+        }
+    }
+    return {};
 }
 
 QString FaviconService::persistIcon(const QString &tempPath,
@@ -122,8 +224,7 @@ void FaviconService::findIcons(const QString &url)
 
         QNetworkAccessManager nam;
         QEventLoop loop;
-        QNetworkReply *reply =
-            nam.get(QNetworkRequest(base));
+        QNetworkReply *reply = nam.get(makeRequest(base));
         QObject::connect(reply, &QNetworkReply::finished, &loop,
                          &QEventLoop::quit);
         loop.exec();
@@ -134,15 +235,7 @@ void FaviconService::findIcons(const QString &url)
         }
         reply->deleteLater();
 
-        QStringList candidates;
-        const QRegularExpression linkRe(
-            QStringLiteral(
-                R"re(<link[^>]+rel=["']([^"']*icon[^"']*)["'][^>]*href=["']([^"']+)["'])re"),
-            QRegularExpression::CaseInsensitiveOption);
-        auto it = linkRe.globalMatch(html);
-        while (it.hasNext()) {
-            candidates.append(it.next().captured(2));
-        }
+        QStringList candidates = extractHtmlIconCandidates(html);
         candidates.append(QStringLiteral("/favicon.ico"));
         candidates.append(
             QStringLiteral("https://www.google.com/s2/favicons?sz=64&domain=%1")
@@ -163,8 +256,7 @@ void FaviconService::findIcons(const QString &url)
             }
             seen.insert(link);
 
-            QNetworkReply *imgReply =
-                nam.get(QNetworkRequest(QUrl(link)));
+            QNetworkReply *imgReply = nam.get(makeRequest(QUrl(link)));
             QEventLoop imgLoop;
             QObject::connect(imgReply, &QNetworkReply::finished, &imgLoop,
                              &QEventLoop::quit);

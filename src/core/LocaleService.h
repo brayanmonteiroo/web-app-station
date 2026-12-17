@@ -12,12 +12,13 @@ class LocaleService : public QObject
 public:
     explicit LocaleService(QObject *parent = nullptr);
 
-    /** Preferência via LANG/LANGUAGE antes do QApplication. */
+    /** Captura LANG/LANGUAGE do host antes de qualquer ajuste da UI. */
     static void applyFromConfigEarly();
 
     /**
-     * Registra catálogos (.mo) e aplica override de idioma no KI18n.
-     * Chamar depois de setApplicationDomain().
+     * Carrega/remove o QTranslator embutido (:/i18n/webappstation_en.qm)
+     * conforme a preferência salva (pt_BR, en ou system).
+     * Chamar depois de criar QCoreApplication/QApplication.
      */
     static void finishI18nSetup();
 
@@ -47,7 +48,5 @@ private:
     [[nodiscard]] static QString configPath();
     [[nodiscard]] static QString loadLanguageCode();
     static void saveLanguageCode(const QString &code);
-    static void applyLanguageEnv(const QString &code);
-    static void registerLocaleDirs();
-    static void applyLanguageOverride(const QString &code);
+    static void applyTranslator(const QString &code);
 };

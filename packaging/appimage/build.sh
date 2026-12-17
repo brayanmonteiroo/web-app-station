@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Build Web App Station AppImage (Qt6 + KF6 bundled via linuxdeploy).
+# Build Web App Station AppImage (Qt6 puro bundled via linuxdeploy).
 # Update info mirrors FormatPen: gh-releases-zsync + .zsync artifact.
 set -euo pipefail
 
@@ -207,36 +207,8 @@ copy_glob() {
   done
 }
 
-# KF6 / Kirigami: preencher o que o linuxdeploy não puxou (ficheiros
-# versionados em falta). O restore unificado mais abaixo substitui
-# qualquer cópia corrompida pelo patchelf — não preservar ELF podre.
-copy_missing_glob() {
-  local pattern="$1"
-  local dest="$2"
-  mkdir -p "$dest"
-  # shellcheck disable=SC2086
-  for f in $pattern; do
-    [[ -e "$f" ]] || continue
-    local base
-    base="$(basename "$f")"
-    if [[ -e "$dest/$base" ]]; then
-      continue
-    fi
-    cp -a "$f" "$dest/"
-  done
-}
-
-copy_missing_glob "/usr/lib64/libKF6*.so*" "$APPDIR/usr/lib"
-copy_missing_glob "/usr/lib64/libKirigami*.so*" "$APPDIR/usr/lib"
-copy_missing_glob "/usr/lib64/libkirigami*.so*" "$APPDIR/usr/lib"
-
-# QML org.kde.* (Kirigami) — sem qqc2-desktop-style (estilo Plasma).
-mkdir -p "$APPDIR/usr/qml/org" "$APPDIR/usr/lib/qml/org"
+# QML QtQuick/QtQml/Qt — 100% Qt6 puro (sem org.kde.* / Kirigami / Plasma).
 for qmlroot in /usr/lib64/qt6/qml /usr/lib64/qml /usr/lib/qt6/qml; do
-  if [[ -d "$qmlroot/org/kde" ]]; then
-    cp -a "$qmlroot/org/kde" "$APPDIR/usr/qml/org/"
-    cp -a "$qmlroot/org/kde" "$APPDIR/usr/lib/qml/org/"
-  fi
   for mod in QtQuick QtQml Qt; do
     if [[ -d "$qmlroot/$mod" ]]; then
       mkdir -p "$APPDIR/usr/qml"
@@ -244,8 +216,6 @@ for qmlroot in /usr/lib64/qt6/qml /usr/lib64/qml /usr/lib/qt6/qml; do
     fi
   done
 done
-rm -rf "$APPDIR/usr/qml/org/kde/qqc2desktopstyle" \
-       "$APPDIR/usr/lib/qml/org/kde/qqc2desktopstyle" || true
 
 # Ícones mínimos no AppDir (não depender do tema do DE do host).
 for icondir in /usr/share/icons/breeze /usr/share/icons/breeze-dark \
@@ -395,13 +365,6 @@ for need in \
   libQt6Widgets.so.6 \
   libQt6WaylandClient.so.6 \
   libQt6XcbQpa.so.6 \
-  libKF6I18n.so.6 \
-  libKF6I18nQml.so.6 \
-  libKF6CoreAddons.so.6 \
-  libKF6ConfigCore.so.6 \
-  libKirigami.so.6 \
-  libKirigamiPlatform.so.6 \
-  libKirigamiControls.so.6 \
   libjpeg.so.62 \
   libxkbcommon-x11.so.0
 do
@@ -414,16 +377,6 @@ if [[ ! -e "$APPDIR/usr/lib/libQt6Core.so.6" ]]; then
 fi
 if [[ ! -e "$APPDIR/usr/lib/libQt6QuickControls2Fusion.so.6" ]]; then
   echo "Erro: libQt6QuickControls2Fusion.so.6 ausente após restore (estilo Fusion)." >&2
-  exit 1
-fi
-# KF 6.13+ (Fedora 40): libKirigami + Platform. Builds antigas tinham Controls.
-if [[ ! -e "$APPDIR/usr/lib/libKirigami.so.6" \
-   && ! -e "$APPDIR/usr/lib/libKirigamiControls.so.6" ]]; then
-  echo "Erro: libKirigami.so.6 / libKirigamiControls.so.6 ausente após restore." >&2
-  exit 1
-fi
-if [[ ! -e "$APPDIR/usr/lib/libKirigamiPlatform.so.6" ]]; then
-  echo "Erro: libKirigamiPlatform.so.6 ausente após restore (QML Kirigami)." >&2
   exit 1
 fi
 
@@ -489,18 +442,11 @@ for name in sorted(os.listdir(root)):
 for req in (
     "libQt6Core.so.6",
     "libQt6QuickControls2Fusion.so.6",
-    "libKirigamiPlatform.so.6",
     "libjpeg.so.62",
 ):
     if not os.path.exists(os.path.join(root, req)):
         print(f"MISSING {req}", file=sys.stderr)
         failed = True
-if not (
-    os.path.exists(os.path.join(root, "libKirigami.so.6"))
-    or os.path.exists(os.path.join(root, "libKirigamiControls.so.6"))
-):
-    print("MISSING libKirigami.so.6 (ou libKirigamiControls.so.6)", file=sys.stderr)
-    failed = True
 
 sys.exit(1 if failed else 0)
 PY
@@ -513,7 +459,7 @@ fi
 
 # Smoke: libs críticas + jpeg (carregado tarde via Gui/ícones).
 if command -v python3 >/dev/null 2>&1; then
-  echo "==> Smoke dlopen Qt6/KF6/Kirigami/jpeg..."
+  echo "==> Smoke dlopen Qt6/jpeg..."
   if ! LD_LIBRARY_PATH="$APPDIR/usr/lib" python3 - <<'PY'
 import ctypes, os, sys
 
@@ -528,14 +474,8 @@ libs = [
     "libQt6QuickControls2.so.6",
     "libQt6QuickControls2Fusion.so.6",
     "libQt6QuickTemplates2.so.6",
+    "libQt6Widgets.so.6",
     "libQt6Svg.so.6",
-    "libKF6I18n.so.6",
-    "libKF6I18nQml.so.6",
-    "libKF6CoreAddons.so.6",
-    "libKF6ConfigCore.so.6",
-    "libKirigami.so.6",
-    "libKirigamiPlatform.so.6",
-    "libKirigamiControls.so.6",
     "libjpeg.so.62",
     "libxkbcommon-x11.so.0",
 ]
@@ -546,15 +486,9 @@ required = {
     "libQt6Quick.so.6",
     "libQt6QuickControls2.so.6",
     "libQt6QuickControls2Fusion.so.6",
-    "libQt6Svg.so.6",
-    "libKF6I18n.so.6",
-    "libKF6CoreAddons.so.6",
-    "libKF6ConfigCore.so.6",
-    "libKirigamiPlatform.so.6",
+    "libQt6Widgets.so.6",
     "libjpeg.so.62",
 }
-# KF 6.13+: libKirigami; builds KF novas podem ainda ter Controls.
-kirigami_ok = False
 for name in libs:
     path = os.path.join(root, name)
     if not os.path.exists(path):
@@ -565,12 +499,7 @@ for name in libs:
         continue
     print(f"load {name}")
     ctypes.CDLL(path, mode=ctypes.RTLD_GLOBAL)
-    if name in ("libKirigami.so.6", "libKirigamiControls.so.6"):
-        kirigami_ok = True
-if not kirigami_ok:
-    print("MISSING libKirigami.so.6 (ou libKirigamiControls.so.6)", file=sys.stderr)
-    sys.exit(1)
-print("dlopen OK (Qt/KF/Kirigami/jpeg)")
+print("dlopen OK (Qt6/jpeg)")
 PY
   then
     echo "Erro: dlopen falhou (SEGV/ELF) — AppImage quebraria no start." >&2
@@ -595,23 +524,7 @@ if [[ "$TOOL_RC" -eq 127 ]]; then
 fi
 echo "==> appimageupdatetool OK (smoke exit=$TOOL_RC)"
 
-# Catálogo i18n (en_GB) — KI18n ignora po/en (trata como idioma-fonte).
-if [[ ! -f "$APPDIR/usr/share/locale/en_GB/LC_MESSAGES/webappstation.mo" ]]; then
-  echo "==> Copiando locale/en_GB do build para o AppDir..."
-  mkdir -p "$APPDIR/usr/share/locale"
-  if [[ -d "$ROOT/build/locale/en_GB" ]]; then
-    cp -a "$ROOT/build/locale/en_GB" "$APPDIR/usr/share/locale/"
-  elif [[ -d "$ROOT/build-agent/locale/en_GB" ]]; then
-    cp -a "$ROOT/build-agent/locale/en_GB" "$APPDIR/usr/share/locale/"
-  else
-    echo "Erro: webappstation.mo (en_GB) não encontrado para o AppImage." >&2
-    exit 1
-  fi
-fi
-if [[ ! -f "$APPDIR/usr/share/locale/en_GB/LC_MESSAGES/webappstation.mo" ]]; then
-  echo "Erro: falha ao empacotar traduções em inglês (en_GB)." >&2
-  exit 1
-fi
+# Traduções Qt (.qm) já estão embutidas no binário (:/i18n/webappstation_en.qm).
 
 # linuxdeploy deixa AppRun -> usr/bin/webappstation; escrever sem rm
 # seguiria o symlink e sobrescreveria o binário com este script.
@@ -627,8 +540,7 @@ export QT_PLUGIN_PATH="${HERE}/usr/plugins"
 export QML2_IMPORT_PATH="${HERE}/usr/qml:${HERE}/usr/lib/qml"
 export QML_IMPORT_PATH="$QML2_IMPORT_PATH"
 export XDG_DATA_DIRS="${HERE}/usr/share${XDG_DATA_DIRS:+:$XDG_DATA_DIRS}"
-export WEBAPPSTATION_LOCALE_DIR="${HERE}/usr/share/locale"
-# Estilo único portátil (sem org.kde.desktop / Plasma).
+# Estilo único portátil (Qt 6 puro, sem KDE/Plasma).
 export QT_QUICK_CONTROLS_STYLE="${QT_QUICK_CONTROLS_STYLE:-Fusion}"
 unset QT_ROOT_PATH
 exec "${HERE}/usr/bin/webappstation" "$@"

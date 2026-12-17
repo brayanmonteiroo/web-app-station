@@ -12,8 +12,7 @@ target_link_libraries(webappstation-app
         Qt6::Core
         Qt6::Gui
         Qt6::Qml
-        KF6::I18n
-        KF6::CoreAddons
+        Qt6::Widgets
 )
 
 target_compile_definitions(webappstation-app
@@ -27,17 +26,23 @@ target_include_directories(webappstation-app
         ${CMAKE_CURRENT_SOURCE_DIR}/core
 )
 
-add_executable(webappstation)
-
-ecm_add_qml_module(webappstation
-    URI
-    org.kde.webappstation
-    GENERATE_PLUGIN_SOURCE
+qt_add_executable(webappstation
+    main.cpp
 )
 
-target_sources(webappstation
-    PRIVATE
-        main.cpp
+qt_add_qml_module(webappstation
+    URI WebAppStation
+    VERSION 1.0
+    RESOURCE_PREFIX /qt/qml
+    QML_FILES
+        qml/Main.qml
+        qml/AppMenuTitle.qml
+        qml/ParamUtils.js
+        qml/pages/WebAppListPage.qml
+        qml/pages/WebAppEditorPage.qml
+        qml/pages/FaviconPage.qml
+        qml/pages/AboutPage.qml
+        qml/pages/ShortcutsPage.qml
 )
 
 # Ícone no binário: Wayland/Plasma cai no ícone genérico se o tema não
@@ -52,18 +57,6 @@ qt_add_resources(webappstation "app_icons"
         "${_app_icon_png}"
 )
 
-ecm_target_qml_sources(webappstation
-    SOURCES
-        qml/Main.qml
-        qml/AppMenuTitle.qml
-        qml/ParamUtils.js
-        qml/pages/WebAppListPage.qml
-        qml/pages/WebAppEditorPage.qml
-        qml/pages/FaviconPage.qml
-        qml/pages/AboutPage.qml
-        qml/pages/ShortcutsPage.qml
-)
-
 target_link_libraries(webappstation
     PRIVATE
         webappstation-app
@@ -75,12 +68,6 @@ target_link_libraries(webappstation
         Qt6::Network
         Qt6::Concurrent
         Qt6::Widgets
-        KF6::Kirigami
-        KF6::I18n
-        KF6::I18nQml
-        KF6::CoreAddons
-        KF6::ConfigCore
-        KF6::IconThemes
 )
 
 target_compile_definitions(webappstation
@@ -88,4 +75,4 @@ target_compile_definitions(webappstation
         WEBAPPSTATION_VERSION="${PROJECT_VERSION}"
 )
 
-install(TARGETS webappstation ${KDE_INSTALL_TARGETS_DEFAULT_ARGS})
+install(TARGETS webappstation RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})

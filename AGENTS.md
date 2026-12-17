@@ -4,17 +4,17 @@ Instruções para agentes de IA neste repositório. Siga à risca.
 
 ## Stack
 
-- C++20 / Qt 6 / KF6 (Kirigami, KI18n, KCoreAddons, KConfig, KIconThemes)
-- UI **DE-agnóstica**: estilo **Fusion** sempre (sem `org.kde.desktop` / Plasma)
+- C++20 / **Qt 6 puro** (Core, Gui, Qml, Quick, QuickControls2, Network, Concurrent, Widgets, DBus, LinguistTools) — **sem KDE Frameworks (`KF6`, `Kirigami`, `ECM`)**
+- UI **DE-agnóstica**: estilo **Fusion** sempre (roda em GNOME, Cinnamon, XFCE, KDE, Wayland/X11)
 - CMake + Ninja; testes com Qt Test / CTest (`autotests/`)
-- Empacote: AppImage **self-contained** (`packaging/appimage/build.sh`) — libs KF/Qt/Kirigami **dentro** do AppDir; runtime não usa KF/Plasma do host
+- Empacote: AppImage **self-contained** (`packaging/appimage/build.sh`) — libs Qt 6 **dentro** do AppDir; runtime não usa Qt/KDE do host
 - CI: GitHub Actions em **Fedora 40** (`.github/workflows/tests.yml`, `appimage.yml`) — glibc 2.39 cabe em Ubuntu/Mint/Zorin 24.04; **não** subir para F44+ (exige GLIBC_2.43+/`GLIBC_ABI_GNU2_TLS` e o AppImage não abre nesses hosts)
 - Smoke AppImage: job sem `kf6-*`/`kirigami`/`plasma` **e** job nativo Ubuntu 24.04 (gate de incompatibilidade de glibc)
 
 ## Idioma
 
-- Código, comentários novos e UI-fonte: **português (pt_BR)** como msgid KI18n
-- Tradução inglesa em `po/en_GB/` (**não** `po/en`: KI18n trata `en`/`en_US` como fonte e ignora o `.mo`)
+- Código, comentários novos e UI-fonte: **português (pt_BR)** como string-fonte (`QCoreApplication::translate("WebAppStation", ...)` / `qsTranslate("WebAppStation", ...)`)
+- Tradução inglesa em `translations/webappstation_en.ts`, compilada via `Qt6::lrelease` e embutida no binário (`:/i18n/webappstation_en.qm`) via `QTranslator`
 
 - Mensagens de commit, PR e release notes: **português**
 - Conventional Commits: `tipo(escopo): resumo no imperativo`

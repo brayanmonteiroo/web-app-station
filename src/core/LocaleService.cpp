@@ -3,19 +3,23 @@
 
 #include "UiConfig.h"
 
-#include <KLocalizedString>
-
 #include <QCoreApplication>
 #include <QDir>
+#include <QLocale>
 #include <QProcess>
+#include <QTranslator>
 
-#include <clocale>
+static void initAppI18nResource()
+{
+    Q_INIT_RESOURCE(app_i18n);
+}
 
 namespace {
 
 QByteArray g_hostLang;
 QByteArray g_hostLanguage;
 bool g_hostLocaleCaptured = false;
+QTranslator *g_translator = nullptr;
 
 void captureHostLocaleOnce()
 {
@@ -45,10 +49,10 @@ QString normalizeCode(const QString &raw)
     return QStringLiteral("system");
 }
 
-bool hasCatalog(const QString &localeRoot, const QString &lang)
+bool shouldUseEnglishForSystem()
 {
-    return QFile::exists(QDir(localeRoot).filePath(
-        lang + QStringLiteral("/LC_MESSAGES/webappstation.mo")));
+    const QLocale sys = QLocale::system();
+    return sys.language() != QLocale::Portuguese;
 }
 
 } // namespace
@@ -60,9 +64,7 @@ LocaleService::LocaleService(QObject *parent)
 
 void LocaleService::applyFromConfigEarly()
 {
-    // Captura LANG/LANGUAGE da sessão antes de a UI forçar en_GB/pt_BR.
     captureHostLocaleOnce();
-    applyLanguageEnv(loadLanguageCode());
 }
 
 QString LocaleService::hostLangEnv()
@@ -95,8 +97,8 @@ QString LocaleService::hostLocaleBcp47()
 
 void LocaleService::finishI18nSetup()
 {
-    registerLocaleDirs();
-    applyLanguageOverride(loadLanguageCode());
+    initAppI18nResource();
+    applyTranslator(loadLanguageCode());
 }
 
 QString LocaleService::configPath()
@@ -115,70 +117,35 @@ void LocaleService::saveLanguageCode(const QString &code)
     UiConfig::writeKey(QStringLiteral("language"), normalizeCode(code));
 }
 
-void LocaleService::applyLanguageEnv(const QString &code)
+void LocaleService::applyTranslator(const QString &code)
 {
+    QCoreApplication *app = QCoreApplication::instance();
+    if (!app) {
+        return;
+    }
+    if (g_translator) {
+        app->removeTranslator(g_translator);
+        delete g_translator;
+        g_translator = nullptr;
+    }
+
     const QString normalized = normalizeCode(code);
-    if (normalized == QStringLiteral("pt_BR")) {
-        qputenv("LANGUAGE", "pt_BR");
-        qputenv("LANG", "pt_BR.UTF-8");
-    } else if (normalized == QStringLiteral("en")) {
-        // KI18n trata en/en_US como idioma-fonte (devolve msgid).
-        // Catálogo real: po/en_GB → locale/en_GB/.
-        qputenv("LANGUAGE", "en_GB");
-        qputenv("LANG", "en_GB.UTF-8");
+    const bool useEnglish = (normalized == QStringLiteral("en"))
+        || (normalized == QStringLiteral("system")
+            && shouldUseEnglishForSystem());
+
+    if (!useEnglish) {
+        // Textos-fonte já estão em português (pt_BR).
+        return;
+    }
+
+    auto *translator = new QTranslator(app);
+    if (translator->load(QStringLiteral(":/i18n/webappstation_en.qm"))) {
+        app->installTranslator(translator);
+        g_translator = translator;
     } else {
-        return;
+        delete translator;
     }
-    // Com LANG=C.UTF-8 (containers CI), só qputenv não basta para o gettext.
-    setlocale(LC_ALL, "");
-}
-
-void LocaleService::registerLocaleDirs()
-{
-    QStringList roots;
-    if (qEnvironmentVariableIsSet("APPDIR")) {
-        roots << QDir(qEnvironmentVariable("APPDIR"))
-                     .filePath(QStringLiteral("usr/share/locale"));
-    }
-    if (qEnvironmentVariableIsSet("WEBAPPSTATION_LOCALE_DIR")) {
-        roots << qEnvironmentVariable("WEBAPPSTATION_LOCALE_DIR");
-    }
-
-    const QString appDir = QCoreApplication::applicationDirPath();
-    // Árvore de build (ki18n gera build/locale/…)
-    roots << QDir(appDir).filePath(QStringLiteral("../locale"));
-    // Prefixo instalado ao lado do binário
-    roots << QDir(appDir).filePath(QStringLiteral("../share/locale"));
-
-    for (const QString &root : roots) {
-        const QString clean = QDir::cleanPath(root);
-        if (!QDir(clean).exists()) {
-            continue;
-        }
-        if (!hasCatalog(clean, QStringLiteral("en_GB"))) {
-            continue;
-        }
-        KLocalizedString::addDomainLocaleDir(QByteArrayLiteral("webappstation"),
-                                             clean);
-    }
-}
-
-void LocaleService::applyLanguageOverride(const QString &code)
-{
-    const QString normalized = normalizeCode(code);
-    applyLanguageEnv(normalized);
-    if (normalized == QStringLiteral("en")) {
-        // Nunca usar "en"/"en_US" aqui — KI18n ignora o .mo e devolve msgid.
-        KLocalizedString::setLanguages({QStringLiteral("en_GB")});
-        return;
-    }
-    if (normalized == QStringLiteral("pt_BR")) {
-        // Sem .mo de pt: KI18n devolve o msgid (português fonte).
-        KLocalizedString::setLanguages(
-            {QStringLiteral("pt_BR"), QStringLiteral("pt")});
-        return;
-    }
-    KLocalizedString::clearLanguages();
 }
 
 QString LocaleService::language() const
@@ -213,8 +180,9 @@ void LocaleService::restartApp()
     }
 
     if (!QProcess::startDetached(program, args)) {
-        Q_EMIT restartFailed(
-            i18n("Não foi possível reiniciar a Estação de Aplicativos Web."));
+        Q_EMIT restartFailed(QCoreApplication::translate(
+            "WebAppStation",
+            "Não foi possível reiniciar a Estação de Aplicativos Web."));
         return;
     }
     QCoreApplication::quit();

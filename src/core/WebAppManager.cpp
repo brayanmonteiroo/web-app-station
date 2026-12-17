@@ -206,8 +206,9 @@ bool WebAppManager::editWebApp(const WebApp &existing,
     app.setDescription(description);
     app.setUrl(normalizeUrl(url));
     if (isChromiumWmIconName(existing.icon())
-        && chromiumIconThemeName(existing.icon())
-            != ExecBuilder::chromiumWmClass(browser.name, app.url())) {
+        && (browser.family != BrowserFamily::Chromium
+            || chromiumIconThemeName(existing.icon())
+                != ExecBuilder::chromiumWmClass(browser.name, app.url()))) {
         ProfileService::removeThemeIcon(chromiumIconThemeName(existing.icon()));
     }
     const QString themeIcon =

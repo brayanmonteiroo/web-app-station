@@ -1,6 +1,4 @@
 // SPDX-License-Identifier: MIT
-#include <KLocalizedString>
-
 #include <QDir>
 #include <QFile>
 #include <QImage>
@@ -24,7 +22,7 @@ private Q_SLOTS:
     void initTestCase()
     {
         QVERIFY(m_home.isValid());
-        KLocalizedString::setApplicationDomain("webappstation");
+        LocaleService::finishI18nSetup();
         BrowserDetector detector;
         QVERIFY(!detector.installedBrowsers().isEmpty());
     }
@@ -144,15 +142,72 @@ private Q_SLOTS:
         QCOMPARE(app.webApps()->count(), 0);
     }
 
-    void favicon_guess_theme_icon()
+    void edit_can_change_browser()
+    {
+        // Instala um Firefox Flatpak fake no HOME temporário para garantir >= 2 navegadores.
+        const QString fakeFf = m_home.homePath()
+            + QStringLiteral(
+                "/.local/share/flatpak/exports/bin/org.mozilla.firefox");
+        QDir().mkpath(QFileInfo(fakeFf).absolutePath());
+        QFile ff(fakeFf);
+        QVERIFY(ff.open(QIODevice::WriteOnly | QIODevice::Truncate));
+        ff.write("#!/bin/sh\nexit 0\n");
+        ff.close();
+        ff.setPermissions(QFileDevice::ReadOwner | QFileDevice::WriteOwner
+                          | QFileDevice::ExeOwner);
+
+        AppController app;
+        const int chromiumIdx =
+            app.browserIndexForName(TempHome::fakeBrowserName());
+        const int firefoxIdx =
+            app.browserIndexForName(QStringLiteral("Firefox (Flatpak)"));
+        QVERIFY(chromiumIdx >= 0);
+        QVERIFY(firefoxIdx >= 0);
+        QVERIFY(chromiumIdx != firefoxIdx);
+
+        QVariantMap payload;
+        payload.insert(QStringLiteral("name"), QStringLiteral("Docs"));
+        payload.insert(QStringLiteral("description"), QString());
+        payload.insert(QStringLiteral("url"),
+                       QStringLiteral("https://docs.example.com"));
+        payload.insert(QStringLiteral("icon"),
+                       QStringLiteral("org.kde.webappstation"));
+        payload.insert(QStringLiteral("category"), QStringLiteral("Network"));
+        payload.insert(QStringLiteral("browserIndex"), chromiumIdx);
+        payload.insert(QStringLiteral("customParameters"), QString());
+        payload.insert(QStringLiteral("isolateProfile"), true);
+        payload.insert(QStringLiteral("navbar"), false);
+        payload.insert(QStringLiteral("privateWindow"), false);
+
+        QVERIFY(app.createWebApp(payload));
+        QCOMPARE(app.webAppAt(0).value(QStringLiteral("browser")).toString(),
+                 TempHome::fakeBrowserName());
+
+        payload.insert(QStringLiteral("browserIndex"), firefoxIdx);
+        payload.insert(QStringLiteral("navbar"), true);
+        QVERIFY(app.editWebApp(0, payload));
+
+        const QVariantMap after = app.webAppAt(0);
+        QCOMPARE(after.value(QStringLiteral("browser")).toString(),
+                 QStringLiteral("Firefox (Flatpak)"));
+        QCOMPARE(after.value(QStringLiteral("navbar")).toBool(), true);
+
+        QFile desktop(after.value(QStringLiteral("path")).toString());
+        QVERIFY(desktop.open(QIODevice::ReadOnly | QIODevice::Text));
+        const QString desktopText = QString::fromUtf8(desktop.readAll());
+        QVERIFY(desktopText.contains(
+            QStringLiteral("X-WebApp-Browser=Firefox (Flatpak)")));
+        QVERIFY(desktopText.contains(QStringLiteral("--profile ")));
+    }
+
+    void favicon_guess_theme_icon_ignores_missing_icons()
     {
         FaviconService fav;
-        QCOMPARE(fav.guessThemeIcon(QStringLiteral("https://www.youtube.com")),
-                 QStringLiteral("web-google-youtube"));
-        QCOMPARE(fav.guessThemeIcon(QStringLiteral("https://mail.google.com")),
-                 QStringLiteral("web-google-gmail"));
-        QCOMPARE(fav.guessThemeIcon(QStringLiteral("https://notion.so")),
-                 QStringLiteral("web-notion"));
+        // Sem ícone existente no tema, não devolve nome quebrado.
+        QCOMPARE(fav.guessThemeIcon(
+                     QStringLiteral("https://dominio-inexistente-xyz.example")),
+                 QString());
+        QCOMPARE(fav.guessThemeIcon(QString()), QString());
     }
 
     void favicon_persist_icon()

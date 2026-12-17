@@ -2,44 +2,55 @@
 import QtQuick
 import QtQuick.Controls as Controls
 import QtQuick.Layouts
-import org.kde.kirigami as Kirigami
+import WebAppStation
 
-Kirigami.ScrollablePage {
+Controls.Page {
     id: page
-    title: i18n("Sobre")
-    titleDelegate: AppMenuTitle {
-        text: page.title
-    }
+    property var appWindow: null
+    property var stackView: null
 
-    actions: [
-        Kirigami.Action {
-            text: i18n("Voltar")
+    title: qsTranslate("WebAppStation", "Sobre")
+
+    header: AppMenuTitle {
+        text: page.title
+        appWindow: page.appWindow
+
+        Controls.ToolButton {
+            text: qsTranslate("WebAppStation", "Voltar")
             icon.name: "go-previous-symbolic"
             icon.color: App.themeService.textColor
-            onTriggered: pageStack.pop()
+            onClicked: {
+                if (page.stackView) {
+                    page.stackView.pop()
+                }
+            }
         }
-    ]
+    }
 
     ColumnLayout {
         anchors.centerIn: parent
-        width: Math.min(parent.width - Kirigami.Units.gridUnit * 2, Kirigami.Units.gridUnit * 28)
-        spacing: Kirigami.Units.largeSpacing
+        width: Math.min(parent.width - 32, 460)
+        spacing: 12
 
-        Kirigami.Icon {
-            source: "org.kde.webappstation"
-            Layout.preferredWidth: Kirigami.Units.iconSizes.huge
-            Layout.preferredHeight: Kirigami.Units.iconSizes.huge
+        Image {
+            source: page.appWindow ? page.appWindow.iconUrl("org.kde.webappstation") : "image://theme/org.kde.webappstation"
+            sourceSize.width: 96
+            sourceSize.height: 96
+            Layout.preferredWidth: 96
+            Layout.preferredHeight: 96
             Layout.alignment: Qt.AlignHCenter
-        }
-
-        Kirigami.Heading {
-            text: i18n("Estação de Aplicativos Web")
-            Layout.alignment: Qt.AlignHCenter
-            level: 1
+            fillMode: Image.PreserveAspectFit
         }
 
         Controls.Label {
-            text: i18n("Execute sites como se fossem aplicativos")
+            text: qsTranslate("WebAppStation", "Estação de Aplicativos Web")
+            Layout.alignment: Qt.AlignHCenter
+            font.pixelSize: 22
+            font.bold: true
+        }
+
+        Controls.Label {
+            text: qsTranslate("WebAppStation", "Execute sites como se fossem aplicativos")
             wrapMode: Text.WordWrap
             horizontalAlignment: Text.AlignHCenter
             Layout.fillWidth: true
@@ -64,7 +75,7 @@ Kirigami.ScrollablePage {
             wrapMode: Text.WrapAnywhere
             horizontalAlignment: Text.AlignHCenter
             Layout.fillWidth: true
-            color: Kirigami.Theme.linkColor
+            color: App.themeService.highlightColor
         }
     }
 }

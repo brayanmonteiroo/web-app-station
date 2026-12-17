@@ -1,8 +1,6 @@
 // SPDX-License-Identifier: MIT
 #include "UpdateService.h"
 
-#include <KLocalizedString>
-
 #include <QCoreApplication>
 #include <QDir>
 #include <QFile>
@@ -239,15 +237,16 @@ void UpdateService::checkAndApply(bool manual)
 {
     if (!isAppImage() || updatesDisabled() || m_busy) {
         if (manual && !isAppImage()) {
-            Q_EMIT updateFailed(
-                i18n("Atualizações só funcionam no AppImage."));
+            Q_EMIT updateFailed(QCoreApplication::translate(
+                "WebAppStation", "Atualizações só funcionam no AppImage."));
         }
         return;
     }
 
     setBusy(true);
     if (manual) {
-        Q_EMIT updateMessage(i18n("Verificando atualizações..."));
+        Q_EMIT updateMessage(QCoreApplication::translate(
+            "WebAppStation", "Verificando atualizações..."));
     }
 
     const QString path = appImagePath();
@@ -270,31 +269,35 @@ void UpdateService::checkAndApply(bool manual)
                     return;
                 }
                 if (result == QStringLiteral("err_start_updater")) {
-                    Q_EMIT updateFailed(
-                        i18n("Não foi possível iniciar o atualizador."));
+                    Q_EMIT updateFailed(QCoreApplication::translate(
+                        "WebAppStation",
+                        "Não foi possível iniciar o atualizador."));
                     return;
                 }
                 if (result == QStringLiteral("err_no_tool")) {
-                    Q_EMIT updateFailed(i18n(
+                    Q_EMIT updateFailed(QCoreApplication::translate(
+                        "WebAppStation",
                         "Ferramenta de atualização (appimageupdatetool) não "
                         "encontrada. Baixe a nova release em GitHub."));
                     return;
                 }
                 if (result == QStringLiteral("err_rate_limit")) {
-                    Q_EMIT updateFailed(i18n(
+                    Q_EMIT updateFailed(QCoreApplication::translate(
+                        "WebAppStation",
                         "GitHub limitou consultas à API (rate limit). Tente de "
                         "novo em alguns minutos."));
                     return;
                 }
                 if (result == QStringLiteral("err_updater_crash")) {
-                    Q_EMIT updateFailed(i18n(
+                    Q_EMIT updateFailed(QCoreApplication::translate(
+                        "WebAppStation",
                         "O atualizador encerrou de forma inesperada ao "
                         "consultar o GitHub."));
                     return;
                 }
                 if (result == QStringLiteral("err_check_failed")) {
-                    Q_EMIT updateFailed(
-                        i18n("Falha ao verificar atualizações."));
+                    Q_EMIT updateFailed(QCoreApplication::translate(
+                        "WebAppStation", "Falha ao verificar atualizações."));
                     return;
                 }
                 if (result.startsWith(QStringLiteral("err_msg:"))) {
@@ -368,7 +371,8 @@ void UpdateService::restart()
     }
     ensureAppImageExecutable(path);
     if (!QProcess::startDetached(path, {})) {
-        Q_EMIT updateFailed(i18n(
+        Q_EMIT updateFailed(QCoreApplication::translate(
+            "WebAppStation",
             "Não foi possível reiniciar a Estação de Aplicativos Web."));
         return;
     }

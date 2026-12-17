@@ -2,54 +2,62 @@
 import QtQuick
 import QtQuick.Controls as Controls
 import QtQuick.Layouts
-import org.kde.kirigami as Kirigami
+import WebAppStation
 
-Kirigami.ScrollablePage {
+Controls.Page {
     id: page
-    title: i18n("Atalhos de teclado")
-    titleDelegate: AppMenuTitle {
-        text: page.title
-    }
+    property var appWindow: null
+    property var stackView: null
 
-    actions: [
-        Kirigami.Action {
-            text: i18n("Voltar")
+    title: qsTranslate("WebAppStation", "Atalhos de teclado")
+
+    header: AppMenuTitle {
+        text: page.title
+        appWindow: page.appWindow
+
+        Controls.ToolButton {
+            text: qsTranslate("WebAppStation", "Voltar")
             icon.name: "go-previous-symbolic"
             icon.color: App.themeService.textColor
-            onTriggered: pageStack.pop()
+            onClicked: {
+                if (page.stackView) {
+                    page.stackView.pop()
+                }
+            }
         }
-    ]
+    }
 
-    Kirigami.FormLayout {
-        wideMode: true
+    Controls.ScrollView {
+        anchors.fill: parent
+        contentWidth: availableWidth
 
-        Controls.Label {
-            Kirigami.FormData.label: "Ctrl+N"
-            text: i18n("Adicionar")
-        }
-        Controls.Label {
-            Kirigami.FormData.label: "Ctrl+E"
-            text: i18n("Editar")
-        }
-        Controls.Label {
-            Kirigami.FormData.label: "Ctrl+D"
-            text: i18n("Remover")
-        }
-        Controls.Label {
-            Kirigami.FormData.label: "Esc"
-            text: i18n("Voltar")
-        }
-        Controls.Label {
-            Kirigami.FormData.label: "Ctrl+K"
-            text: i18n("Atalhos de teclado")
-        }
-        Controls.Label {
-            Kirigami.FormData.label: "F1"
-            text: i18n("Sobre")
-        }
-        Controls.Label {
-            Kirigami.FormData.label: "Ctrl+Q / Ctrl+W"
-            text: i18n("Sair")
+        GridLayout {
+            anchors.horizontalCenter: parent.horizontalCenter
+            y: 24
+            columns: 2
+            columnSpacing: 24
+            rowSpacing: 10
+
+            Controls.Label { text: "Ctrl+N"; font.bold: true }
+            Controls.Label { text: qsTranslate("WebAppStation", "Adicionar") }
+
+            Controls.Label { text: "Ctrl+E"; font.bold: true }
+            Controls.Label { text: qsTranslate("WebAppStation", "Editar") }
+
+            Controls.Label { text: "Ctrl+D"; font.bold: true }
+            Controls.Label { text: qsTranslate("WebAppStation", "Remover") }
+
+            Controls.Label { text: "Esc"; font.bold: true }
+            Controls.Label { text: qsTranslate("WebAppStation", "Voltar") }
+
+            Controls.Label { text: "Ctrl+K"; font.bold: true }
+            Controls.Label { text: qsTranslate("WebAppStation", "Atalhos de teclado") }
+
+            Controls.Label { text: "F1"; font.bold: true }
+            Controls.Label { text: qsTranslate("WebAppStation", "Sobre") }
+
+            Controls.Label { text: "Ctrl+Q / Ctrl+W"; font.bold: true }
+            Controls.Label { text: qsTranslate("WebAppStation", "Sair") }
         }
     }
 }

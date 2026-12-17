@@ -1,4 +1,16 @@
 # SPDX-License-Identifier: MIT
+
+set(_ts_file "${CMAKE_SOURCE_DIR}/translations/webappstation_en.ts")
+set(_qm_file "${CMAKE_CURRENT_BINARY_DIR}/webappstation_en.qm")
+
+add_custom_command(
+    OUTPUT "${_qm_file}"
+    COMMAND Qt6::lrelease "${_ts_file}" -qm "${_qm_file}"
+    DEPENDS "${_ts_file}"
+    COMMENT "Compilando tradução Qt (webappstation_en.qm)"
+    VERBATIM
+)
+
 add_library(webappstation-core STATIC
     Browser.cpp
     Browser.h
@@ -27,6 +39,12 @@ add_library(webappstation-core STATIC
     WebAppManager.h
 )
 
+qt_add_resources(webappstation-core "app_i18n"
+    PREFIX "/i18n"
+    BASE "${CMAKE_CURRENT_BINARY_DIR}"
+    FILES "${_qm_file}"
+)
+
 target_include_directories(webappstation-core
     PUBLIC
         ${CMAKE_CURRENT_SOURCE_DIR}
@@ -39,7 +57,4 @@ target_link_libraries(webappstation-core
         Qt6::DBus
         Qt6::Network
         Qt6::Concurrent
-        KF6::CoreAddons
-        KF6::ConfigCore
-        KF6::I18n
 )

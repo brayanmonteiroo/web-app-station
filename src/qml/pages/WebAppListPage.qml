@@ -2,64 +2,100 @@
 import QtQuick
 import QtQuick.Controls as Controls
 import QtQuick.Layouts
-import org.kde.kirigami as Kirigami
+import WebAppStation
 
-Kirigami.Page {
+Controls.Page {
     id: page
-    title: i18n("Aplicativos Web")
-    titleDelegate: AppMenuTitle {
-        text: page.title
+    property var appWindow: null
+    property var stackView: null
+
+    title: qsTranslate("WebAppStation", "Aplicativos Web")
+
+    function openAddPage() {
+        if (!App.hasBrowsers || !stackView) {
+            return
+        }
+        stackView.push(Qt.createComponent("WebAppStation", "WebAppEditorPage"), {
+            appWindow: page.appWindow,
+            stackView: page.stackView,
+            editMode: false,
+            editIndex: -1
+        })
     }
 
-    actions: [
-        Kirigami.Action {
-            text: i18n("Atualizações")
+    function openEditPage() {
+        if (list.currentIndex < 0 || !stackView) {
+            return
+        }
+        stackView.push(Qt.createComponent("WebAppStation", "WebAppEditorPage"), {
+            appWindow: page.appWindow,
+            stackView: page.stackView,
+            editMode: true,
+            editIndex: list.currentIndex
+        })
+    }
+
+    header: AppMenuTitle {
+        text: page.title
+        appWindow: page.appWindow
+
+        Controls.ToolButton {
+            text: qsTranslate("WebAppStation", "Atualizações")
             icon.name: "system-software-update-symbolic"
             icon.color: App.themeService.neutralColor
             visible: App.updateService.appImage && !App.updateService.updatesDisabled()
             enabled: !App.updateService.busy
-            onTriggered: App.updateService.checkAndApply(true)
-        },
-        Kirigami.Action {
-            text: i18n("Adicionar")
+            onClicked: App.updateService.checkAndApply(true)
+        }
+        Controls.ToolButton {
+            text: qsTranslate("WebAppStation", "Adicionar")
             icon.name: "list-add-symbolic"
             icon.color: App.themeService.positiveColor
-            shortcut: "Ctrl+N"
             enabled: App.hasBrowsers
-            tooltip: App.hasBrowsers ? i18n("Adicionar um novo aplicativo web")
-                                     : i18n("Nenhum navegador suportado foi detectado.")
-            onTriggered: pageStack.push(Qt.createComponent("org.kde.webappstation", "WebAppEditorPage"), {
-                editMode: false,
-                editIndex: -1
-            })
-        },
-        Kirigami.Action {
-            text: i18n("Editar")
+            Controls.ToolTip.visible: hovered
+            Controls.ToolTip.text: App.hasBrowsers
+                ? qsTranslate("WebAppStation", "Adicionar um novo aplicativo web")
+                : qsTranslate("WebAppStation", "Nenhum navegador suportado foi detectado.")
+            onClicked: page.openAddPage()
+        }
+        Controls.ToolButton {
+            text: qsTranslate("WebAppStation", "Editar")
             icon.name: "document-edit-symbolic"
             icon.color: App.themeService.textColor
-            shortcut: "Ctrl+E"
             enabled: list.currentIndex >= 0
-            onTriggered: pageStack.push(Qt.createComponent("org.kde.webappstation", "WebAppEditorPage"), {
-                editMode: true,
-                editIndex: list.currentIndex
-            })
-        },
-        Kirigami.Action {
-            text: i18n("Remover")
+            onClicked: page.openEditPage()
+        }
+        Controls.ToolButton {
+            text: qsTranslate("WebAppStation", "Remover")
             icon.name: "edit-delete-symbolic"
             icon.color: App.themeService.negativeColor
-            shortcut: "Ctrl+D"
             enabled: list.currentIndex >= 0
-            onTriggered: deleteDialog.open()
-        },
-        Kirigami.Action {
-            text: i18n("Abrir")
+            onClicked: deleteDialog.open()
+        }
+        Controls.ToolButton {
+            text: qsTranslate("WebAppStation", "Abrir")
             icon.name: "media-playback-start-symbolic"
             icon.color: App.themeService.highlightColor
             enabled: list.currentIndex >= 0
-            onTriggered: App.launchWebApp(list.currentIndex)
+            onClicked: App.launchWebApp(list.currentIndex)
         }
-    ]
+    }
+
+    Shortcut {
+        sequence: "Ctrl+N"
+        enabled: page.Controls.StackView.status === Controls.StackView.Active && App.hasBrowsers
+        onActivated: page.openAddPage()
+    }
+    Shortcut {
+        sequence: "Ctrl+E"
+        enabled: page.Controls.StackView.status === Controls.StackView.Active && list.currentIndex >= 0
+        onActivated: page.openEditPage()
+    }
+    Shortcut {
+        sequence: "Ctrl+D"
+        enabled: page.Controls.StackView.status === Controls.StackView.Active && list.currentIndex >= 0
+        onActivated: deleteDialog.open()
+    }
 
     ListView {
         id: list
@@ -69,6 +105,8 @@ Kirigami.Page {
         clip: true
         visible: count > 0
 
+        Controls.ScrollBar.vertical: Controls.ScrollBar {}
+
         delegate: Controls.ItemDelegate {
             width: ListView.view.width
             highlighted: ListView.isCurrentItem
@@ -76,26 +114,14 @@ Kirigami.Page {
             onDoubleClicked: App.launchWebApp(index)
 
             contentItem: RowLayout {
-                spacing: Kirigami.Units.largeSpacing
+                spacing: 12
 
-                // Path absoluto + cache:false: troca de ícone no mesmo ficheiro
-                // actualiza a lista (nome de tema mantinha o pixmap antigo).
-                Kirigami.Icon {
-                    visible: String(model.icon).indexOf("/") < 0
-                    source: model.icon
-                    Layout.preferredWidth: Kirigami.Units.iconSizes.medium
-                    Layout.preferredHeight: Kirigami.Units.iconSizes.medium
-                }
                 Image {
-                    visible: String(model.icon).indexOf("/") >= 0
-                    source: {
-                        const s = String(model.icon)
-                        return s.startsWith("file:") ? s : ("file://" + s)
-                    }
-                    sourceSize.width: Kirigami.Units.iconSizes.medium
-                    sourceSize.height: Kirigami.Units.iconSizes.medium
-                    Layout.preferredWidth: Kirigami.Units.iconSizes.medium
-                    Layout.preferredHeight: Kirigami.Units.iconSizes.medium
+                    source: page.appWindow ? page.appWindow.iconUrl(model.icon) : ""
+                    sourceSize.width: 32
+                    sourceSize.height: 32
+                    Layout.preferredWidth: 32
+                    Layout.preferredHeight: 32
                     fillMode: Image.PreserveAspectFit
                     asynchronous: true
                     cache: false
@@ -103,7 +129,7 @@ Kirigami.Page {
 
                 ColumnLayout {
                     Layout.fillWidth: true
-                    spacing: 0
+                    spacing: 2
                     Controls.Label {
                         text: model.name
                         elide: Text.ElideRight
@@ -112,7 +138,7 @@ Kirigami.Page {
                     Controls.Label {
                         text: model.browser
                         opacity: 0.7
-                        font: Kirigami.Theme.smallFont
+                        font.pixelSize: 12
                         elide: Text.ElideRight
                         Layout.fillWidth: true
                     }
@@ -121,45 +147,58 @@ Kirigami.Page {
         }
     }
 
-    Kirigami.PlaceholderMessage {
+    ColumnLayout {
         anchors.centerIn: parent
-        width: parent.width - Kirigami.Units.gridUnit * 4
+        width: Math.min(parent.width - 48, 420)
+        spacing: 12
         visible: list.count === 0
-        text: i18n("Nenhum aplicativo web ainda")
-        explanation: App.hasBrowsers
-            ? i18n("Execute sites como se fossem aplicativos")
-            : i18n("Nenhum navegador suportado foi detectado.")
-        helpfulAction: Kirigami.Action {
-            text: i18n("Adicionar")
+
+        Controls.Label {
+            Layout.fillWidth: true
+            horizontalAlignment: Text.AlignHCenter
+            font.pixelSize: 18
+            font.bold: true
+            text: qsTranslate("WebAppStation", "Nenhum aplicativo web ainda")
+        }
+        Controls.Label {
+            Layout.fillWidth: true
+            horizontalAlignment: Text.AlignHCenter
+            wrapMode: Text.WordWrap
+            opacity: 0.75
+            text: App.hasBrowsers
+                ? qsTranslate("WebAppStation", "Execute sites como se fossem aplicativos")
+                : qsTranslate("WebAppStation", "Nenhum navegador suportado foi detectado.")
+        }
+        Controls.Button {
+            Layout.alignment: Qt.AlignHCenter
+            text: qsTranslate("WebAppStation", "Adicionar")
             icon.name: "list-add-symbolic"
             icon.color: App.themeService.positiveColor
             enabled: App.hasBrowsers
-            onTriggered: pageStack.push(Qt.createComponent("org.kde.webappstation", "WebAppEditorPage"), {
-                editMode: false,
-                editIndex: -1
-            })
+            onClicked: page.openAddPage()
         }
     }
 
     Controls.Dialog {
         id: deleteDialog
         title: list.currentIndex >= 0
-            ? i18n("Excluir '%1'", App.webAppAt(list.currentIndex).name)
-            : i18n("Remover")
+            ? qsTranslate("WebAppStation", "Excluir '%1'").arg(App.webAppAt(list.currentIndex).name)
+            : qsTranslate("WebAppStation", "Remover")
         modal: true
+        width: 400
         anchors.centerIn: parent
         standardButtons: Controls.Dialog.Cancel | Controls.Dialog.Yes
         contentItem: ColumnLayout {
-            width: Kirigami.Units.gridUnit * 24
+            spacing: 8
             Controls.Label {
                 text: list.currentIndex >= 0
-                    ? i18n("Tem certeza de que deseja excluir '%1'?", App.webAppAt(list.currentIndex).name)
+                    ? qsTranslate("WebAppStation", "Tem certeza de que deseja excluir '%1'?").arg(App.webAppAt(list.currentIndex).name)
                     : ""
                 wrapMode: Text.WordWrap
                 Layout.fillWidth: true
             }
             Controls.Label {
-                text: i18n("Este aplicativo web será perdido permanentemente.")
+                text: qsTranslate("WebAppStation", "Este aplicativo web será perdido permanentemente.")
                 wrapMode: Text.WordWrap
                 Layout.fillWidth: true
                 opacity: 0.8

@@ -2,17 +2,15 @@
 import QtQuick
 import QtQuick.Controls as Controls
 import QtQuick.Layouts
-import org.kde.kirigami as Kirigami
+import WebAppStation
 
-Kirigami.ScrollablePage {
+Controls.Page {
     id: page
-    title: i18n("Escolher um ícone")
-    titleDelegate: AppMenuTitle {
-        text: page.title
-    }
-    property var onIconChosen
-
+    property var appWindow: null
+    property var stackView: null
     property var icons: []
+
+    title: qsTranslate("WebAppStation", "Escolher um ícone")
 
     Connections {
         target: App.faviconService
@@ -21,14 +19,21 @@ Kirigami.ScrollablePage {
         }
     }
 
-    actions: [
-        Kirigami.Action {
-            text: i18n("Cancelar")
+    header: AppMenuTitle {
+        text: page.title
+        appWindow: page.appWindow
+
+        Controls.ToolButton {
+            text: qsTranslate("WebAppStation", "Cancelar")
             icon.name: "dialog-cancel-symbolic"
             icon.color: App.themeService.textColor
-            onTriggered: pageStack.pop()
+            onClicked: {
+                if (page.stackView) {
+                    page.stackView.pop()
+                }
+            }
         }
-    ]
+    }
 
     Controls.BusyIndicator {
         anchors.centerIn: parent
@@ -36,35 +41,59 @@ Kirigami.ScrollablePage {
         visible: running
     }
 
-    Kirigami.PlaceholderMessage {
+    Controls.Label {
         anchors.centerIn: parent
         visible: !App.faviconService.busy && icons.length === 0
-        text: i18n("Nenhum ícone encontrado")
+        font.pixelSize: 16
+        opacity: 0.75
+        text: qsTranslate("WebAppStation", "Nenhum ícone encontrado")
     }
 
-    Flow {
-        width: parent.width
-        spacing: Kirigami.Units.largeSpacing
-        visible: !App.faviconService.busy
+    Controls.ScrollView {
+        id: scrollView
+        anchors.fill: parent
+        contentWidth: availableWidth
+        visible: !App.faviconService.busy && icons.length > 0
+        clip: true
 
-        Repeater {
-            model: icons
-            delegate: Controls.Button {
-                contentItem: ColumnLayout {
-                    Kirigami.Icon {
-                        source: modelData.path
-                        Layout.preferredWidth: Kirigami.Units.iconSizes.huge
-                        Layout.preferredHeight: Kirigami.Units.iconSizes.huge
-                        Layout.alignment: Qt.AlignHCenter
+        Flow {
+            x: 16
+            y: 16
+            width: scrollView.availableWidth - 32
+            spacing: 12
+
+            Repeater {
+                model: icons
+                delegate: Controls.Button {
+                    padding: 10
+                    contentItem: ColumnLayout {
+                        spacing: 6
+                        Image {
+                            source: {
+                                const s = String(modelData.path)
+                                return s.startsWith("file:") ? s : ("file://" + s)
+                            }
+                            sourceSize.width: 64
+                            sourceSize.height: 64
+                            Layout.preferredWidth: 64
+                            Layout.preferredHeight: 64
+                            Layout.alignment: Qt.AlignHCenter
+                            fillMode: Image.PreserveAspectFit
+                            asynchronous: true
+                            cache: false
+                        }
+                        Controls.Label {
+                            text: modelData.width + "x" + modelData.height
+                            Layout.alignment: Qt.AlignHCenter
+                            font.pixelSize: 12
+                        }
                     }
-                    Controls.Label {
-                        text: modelData.width + "x" + modelData.height
-                        Layout.alignment: Qt.AlignHCenter
+                    onClicked: {
+                        App.faviconService.selectIcon(modelData.path)
+                        if (page.stackView) {
+                            page.stackView.pop()
+                        }
                     }
-                }
-                onClicked: {
-                    App.faviconService.selectIcon(modelData.path)
-                    pageStack.pop()
                 }
             }
         }

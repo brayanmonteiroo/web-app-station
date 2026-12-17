@@ -2,15 +2,19 @@
 import QtQuick
 import QtQuick.Controls as Controls
 import QtQuick.Layouts
-import org.kde.kirigami as Kirigami
-import "ParamUtils.js" as ParamUtils
+import WebAppStation
+import "../ParamUtils.js" as ParamUtils
 
-Kirigami.ScrollablePage {
+Controls.Page {
     id: page
+    property var appWindow: null
+    property var stackView: null
     property bool editMode: false
     property int editIndex: -1
 
-    title: editMode ? i18n("Editar aplicativo web") : i18n("Adicionar aplicativo web")
+    title: editMode
+        ? qsTranslate("WebAppStation", "Editar aplicativo web")
+        : qsTranslate("WebAppStation", "Adicionar aplicativo web")
 
     property string selectedIcon: "org.kde.webappstation"
     property int browserIndex: 0
@@ -49,6 +53,13 @@ Kirigami.ScrollablePage {
         navbarSection.visible = !!b.supportsNavbar
     }
 
+    function chooseLocalIcon() {
+        const picked = App.pickIconFile()
+        if (picked && picked.length > 0) {
+            selectedIcon = picked
+        }
+    }
+
     function save() {
         const payload = {
             name: nameField.text.trim(),
@@ -64,258 +75,279 @@ Kirigami.ScrollablePage {
         }
         const ok = editMode ? App.editWebApp(editIndex, payload)
                             : App.createWebApp(payload)
-        if (ok) {
-            pageStack.pop()
+        if (ok && stackView) {
+            stackView.pop()
         }
     }
 
-    titleDelegate: AppMenuTitle {
+    header: AppMenuTitle {
         text: page.title
-    }
+        appWindow: page.appWindow
 
-    actions: [
-        Kirigami.Action {
-            text: i18n("Salvar")
+        Controls.ToolButton {
+            text: qsTranslate("WebAppStation", "Salvar")
             icon.name: "dialog-ok-symbolic"
             icon.color: App.themeService.positiveColor
             enabled: nameField.text.trim().length > 0 && urlField.text.trim().length > 0
-            onTriggered: page.save()
-        },
-        Kirigami.Action {
-            text: i18n("Cancelar")
+            onClicked: page.save()
+        }
+        Controls.ToolButton {
+            text: qsTranslate("WebAppStation", "Cancelar")
             icon.name: "dialog-cancel-symbolic"
             icon.color: App.themeService.textColor
-            onTriggered: pageStack.pop()
-        }
-    ]
-
-    ColumnLayout {
-        width: Math.min(page.width - page.leftPadding - page.rightPadding,
-                        Kirigami.Units.gridUnit * 36)
-        spacing: Kirigami.Units.largeSpacing
-
-        Controls.Label {
-            text: i18n("Nome")
-            font.bold: true
-        }
-        Controls.TextField {
-            id: nameField
-            Layout.fillWidth: true
-            placeholderText: i18n("Nome do site")
-        }
-
-        Controls.Label {
-            text: i18n("Descrição")
-            font.bold: true
-        }
-        Controls.TextField {
-            id: descField
-            Layout.fillWidth: true
-            placeholderText: i18n("Aplicativo web")
-        }
-
-        Controls.Label {
-            text: i18n("Endereço")
-            font.bold: true
-        }
-        Controls.TextField {
-            id: urlField
-            Layout.fillWidth: true
-            placeholderText: "https://www.exemplo.com"
-            onTextChanged: {
-                const guess = App.faviconService.guessThemeIcon(App.normalizeUrl(text))
-                if (guess.length > 0 && !editMode) {
-                    selectedIcon = guess
+            onClicked: {
+                if (page.stackView) {
+                    page.stackView.pop()
                 }
             }
         }
+    }
 
-        Controls.Label {
-            text: i18n("Ícone")
-            font.bold: true
-        }
-        RowLayout {
-            Layout.fillWidth: true
-            spacing: Kirigami.Units.largeSpacing
-            Kirigami.Icon {
-                visible: String(selectedIcon).indexOf("/") < 0
-                source: selectedIcon
-                Layout.preferredWidth: Kirigami.Units.iconSizes.large
-                Layout.preferredHeight: Kirigami.Units.iconSizes.large
-            }
-            Image {
-                visible: String(selectedIcon).indexOf("/") >= 0
-                source: {
-                    const s = String(selectedIcon)
-                    return s.startsWith("file:") ? s : ("file://" + s)
-                }
-                sourceSize.width: Kirigami.Units.iconSizes.large
-                sourceSize.height: Kirigami.Units.iconSizes.large
-                Layout.preferredWidth: Kirigami.Units.iconSizes.large
-                Layout.preferredHeight: Kirigami.Units.iconSizes.large
-                fillMode: Image.PreserveAspectFit
-                asynchronous: true
-                cache: false
-            }
-            Controls.Button {
-                text: i18n("Buscar ícones online")
-                Layout.fillWidth: true
-                enabled: urlField.text.trim().length > 0 && !App.faviconService.busy
-                onClicked: {
-                    App.faviconService.findIcons(App.normalizeUrl(urlField.text))
-                    pageStack.push(Qt.createComponent("org.kde.webappstation", "FaviconPage"))
-                }
-            }
-        }
-
-        Connections {
-            target: App.faviconService
-            function onIconSelected(path) {
-                selectedIcon = path
-            }
-        }
-
-        Controls.Label {
-            text: i18n("Categoria")
-            font.bold: true
-        }
-        Controls.ComboBox {
-            id: categoryCombo
-            Layout.fillWidth: true
-            model: App.categories
-            textRole: "name"
-            currentIndex: categoryIndex
-            onCurrentIndexChanged: categoryIndex = currentIndex
-        }
-
-        Controls.Label {
-            text: i18n("Navegador")
-            font.bold: true
-            visible: !editMode && App.browsers.length > 1
-        }
-        Controls.ComboBox {
-            id: browserCombo
-            Layout.fillWidth: true
-            visible: !editMode && App.browsers.length > 1
-            model: App.browsers
-            textRole: "name"
-            currentIndex: browserIndex
-            onCurrentIndexChanged: {
-                browserIndex = currentIndex
-                page.syncBrowserWidgets()
-            }
-        }
+    Controls.ScrollView {
+        id: scrollView
+        anchors.fill: parent
+        contentWidth: availableWidth
+        clip: true
 
         ColumnLayout {
-            id: isolateSection
-            Layout.fillWidth: true
-            spacing: Kirigami.Units.smallSpacing
-            RowLayout {
-                Layout.fillWidth: true
-                Controls.Label {
-                    text: i18n("Perfil isolado")
-                    Layout.fillWidth: true
-                }
-                Controls.Switch {
-                    id: isolateSwitch
-                }
-            }
+            x: Math.max(16, (scrollView.availableWidth - width) / 2)
+            width: Math.min(scrollView.availableWidth - 32, 600)
+            spacing: 10
+
+            Item { Layout.preferredHeight: 6 }
+
             Controls.Label {
-                Layout.fillWidth: true
-                text: i18n("Se ativado, o site roda com um perfil próprio (login separado do browser). Se desativado no Chrome/Brave, usa a mesma sessão — você já entra logado quando estiver logado no navegador. Links externos também abrem no navegador principal (comportamento do Chrome).")
-                wrapMode: Text.WordWrap
-                opacity: 0.75
-                font: Kirigami.Theme.smallFont
+                text: qsTranslate("WebAppStation", "Nome")
+                font.bold: true
             }
-        }
+            Controls.TextField {
+                id: nameField
+                Layout.fillWidth: true
+                placeholderText: qsTranslate("WebAppStation", "Nome do site")
+            }
 
-        ColumnLayout {
-            id: navbarSection
-            visible: false
-            Layout.fillWidth: true
-            spacing: Kirigami.Units.smallSpacing
-            RowLayout {
-                Layout.fillWidth: true
-                Controls.Label {
-                    text: i18n("Barra de navegação")
-                    Layout.fillWidth: true
-                }
-                Controls.Switch {
-                    id: navbarSwitch
-                }
-            }
             Controls.Label {
-                Layout.fillWidth: true
-                text: i18n("Mostra a barra de navegação do Firefox neste aplicativo web. No Firefox, links abrem dentro do Web App (igual ao Linux Mint) — não no perfil principal do Mozilla. Para links no navegador padrão, use Chrome/Brave sem perfil isolado.")
-                wrapMode: Text.WordWrap
-                opacity: 0.75
-                font: Kirigami.Theme.smallFont
+                text: qsTranslate("WebAppStation", "Descrição")
+                font.bold: true
             }
-        }
+            Controls.TextField {
+                id: descField
+                Layout.fillWidth: true
+                placeholderText: qsTranslate("WebAppStation", "Aplicativo web")
+            }
 
-        ColumnLayout {
-            Layout.fillWidth: true
-            spacing: Kirigami.Units.smallSpacing
+            Controls.Label {
+                text: qsTranslate("WebAppStation", "Endereço")
+                font.bold: true
+            }
+            Controls.TextField {
+                id: urlField
+                Layout.fillWidth: true
+                placeholderText: "https://www.exemplo.com"
+                onTextChanged: {
+                    const guess = App.faviconService.guessThemeIcon(App.normalizeUrl(text))
+                    if (guess.length > 0 && !editMode) {
+                        selectedIcon = guess
+                    }
+                }
+            }
+
+            Controls.Label {
+                text: qsTranslate("WebAppStation", "Ícone")
+                font.bold: true
+            }
             RowLayout {
                 Layout.fillWidth: true
-                Controls.Label {
-                    text: i18n("Janela privada / anônima")
+                spacing: 10
+
+                Controls.Button {
+                    Layout.preferredWidth: 56
+                    Layout.preferredHeight: 56
+                    padding: 4
+                    Controls.ToolTip.visible: hovered
+                    Controls.ToolTip.text: qsTranslate("WebAppStation", "Escolher arquivo...")
+                    onClicked: page.chooseLocalIcon()
+
+                    contentItem: Image {
+                        source: page.appWindow ? page.appWindow.iconUrl(selectedIcon) : ""
+                        sourceSize.width: 48
+                        sourceSize.height: 48
+                        fillMode: Image.PreserveAspectFit
+                        asynchronous: true
+                        cache: false
+                    }
+                }
+
+                Controls.Button {
+                    text: qsTranslate("WebAppStation", "Escolher arquivo...")
                     Layout.fillWidth: true
+                    onClicked: page.chooseLocalIcon()
+                }
+
+                Controls.Button {
+                    text: qsTranslate("WebAppStation", "Buscar ícones online")
+                    Layout.fillWidth: true
+                    enabled: urlField.text.trim().length > 0 && !App.faviconService.busy
+                    onClicked: {
+                        App.faviconService.findIcons(App.normalizeUrl(urlField.text))
+                        if (page.stackView) {
+                            page.stackView.push(Qt.createComponent("WebAppStation", "FaviconPage"), {
+                                appWindow: page.appWindow,
+                                stackView: page.stackView
+                            })
+                        }
+                    }
+                }
+            }
+
+            Connections {
+                target: App.faviconService
+                function onIconSelected(path) {
+                    selectedIcon = path
+                }
+            }
+
+            Controls.Label {
+                text: qsTranslate("WebAppStation", "Categoria")
+                font.bold: true
+            }
+            Controls.ComboBox {
+                id: categoryCombo
+                Layout.fillWidth: true
+                model: App.categories
+                textRole: "name"
+                currentIndex: categoryIndex
+                onCurrentIndexChanged: categoryIndex = currentIndex
+            }
+
+            Controls.Label {
+                text: qsTranslate("WebAppStation", "Navegador")
+                font.bold: true
+                visible: App.browsers.length > 0
+            }
+            Controls.ComboBox {
+                id: browserCombo
+                Layout.fillWidth: true
+                visible: App.browsers.length > 0
+                model: App.browsers
+                textRole: "name"
+                currentIndex: browserIndex
+                onCurrentIndexChanged: {
+                    browserIndex = currentIndex
+                    page.syncBrowserWidgets()
+                }
+            }
+
+            ColumnLayout {
+                id: isolateSection
+                Layout.fillWidth: true
+                spacing: 4
+                RowLayout {
+                    Layout.fillWidth: true
+                    Controls.Label {
+                        text: qsTranslate("WebAppStation", "Perfil isolado")
+                        Layout.fillWidth: true
+                    }
+                    Controls.Switch {
+                        id: isolateSwitch
+                    }
+                }
+                Controls.Label {
+                    Layout.fillWidth: true
+                    text: qsTranslate("WebAppStation", "Se ativado, o site roda com um perfil próprio (login separado do browser). Se desativado no Chrome/Brave, usa a mesma sessão — você já entra logado quando estiver logado no navegador. Links externos também abrem no navegador principal (comportamento do Chrome).")
                     wrapMode: Text.WordWrap
+                    opacity: 0.75
+                    font.pixelSize: 12
                 }
-                Controls.Switch {
-                    id: privateSwitch
+            }
+
+            ColumnLayout {
+                id: navbarSection
+                visible: false
+                Layout.fillWidth: true
+                spacing: 4
+                RowLayout {
+                    Layout.fillWidth: true
+                    Controls.Label {
+                        text: qsTranslate("WebAppStation", "Barra de navegação")
+                        Layout.fillWidth: true
+                    }
+                    Controls.Switch {
+                        id: navbarSwitch
+                    }
                 }
+                Controls.Label {
+                    Layout.fillWidth: true
+                    text: qsTranslate("WebAppStation", "Mostra a barra de navegação do Firefox neste aplicativo web. No Firefox, links abrem dentro do próprio aplicativo web — para abrir links no navegador padrão, use Chrome/Brave sem perfil isolado.")
+                    wrapMode: Text.WordWrap
+                    opacity: 0.75
+                    font.pixelSize: 12
+                }
+            }
+
+            ColumnLayout {
+                Layout.fillWidth: true
+                spacing: 4
+                RowLayout {
+                    Layout.fillWidth: true
+                    Controls.Label {
+                        text: qsTranslate("WebAppStation", "Janela privada / anônima")
+                        Layout.fillWidth: true
+                        wrapMode: Text.WordWrap
+                    }
+                    Controls.Switch {
+                        id: privateSwitch
+                    }
+                }
+                Controls.Label {
+                    Layout.fillWidth: true
+                    text: qsTranslate("WebAppStation", "Modo privado/incógnito do navegador. Não é o mesmo que perfil isolado: não muda para onde os links abrem.")
+                    wrapMode: Text.WordWrap
+                    opacity: 0.75
+                    font.pixelSize: 12
+                }
+            }
+
+            Controls.Label {
+                text: qsTranslate("WebAppStation", "Parâmetros extras")
+                font.bold: true
+            }
+            Controls.TextField {
+                id: customField
+                Layout.fillWidth: true
+                placeholderText: qsTranslate("WebAppStation", "Ex.: --start-maximized")
             }
             Controls.Label {
                 Layout.fillWidth: true
-                text: i18n("Modo privado/incógnito do navegador. Não é o mesmo que perfil isolado: não muda para onde os links abrem.")
+                text: qsTranslate("WebAppStation", "Atalhos comuns (Chromium / Brave / Chrome):")
                 wrapMode: Text.WordWrap
                 opacity: 0.75
-                font: Kirigami.Theme.smallFont
+                font.pixelSize: 12
             }
-        }
+            Flow {
+                Layout.fillWidth: true
+                spacing: 6
 
-        Controls.Label {
-            text: i18n("Parâmetros extras")
-            font.bold: true
-        }
-        Controls.TextField {
-            id: customField
-            Layout.fillWidth: true
-            placeholderText: i18n("Ex.: --start-maximized")
-        }
-        Controls.Label {
-            Layout.fillWidth: true
-            text: i18n("Atalhos comuns (Chromium / Brave / Chrome):")
-            wrapMode: Text.WordWrap
-            opacity: 0.75
-            font: Kirigami.Theme.smallFont
-        }
-        Flow {
-            Layout.fillWidth: true
-            spacing: Kirigami.Units.smallSpacing
-
-            Repeater {
-                model: [
-                    { label: i18n("Maximizado"), flag: "--start-maximized" },
-                    { label: i18n("Tela cheia"), flag: "--start-fullscreen" },
-                    { label: i18n("Nova janela"), flag: "--new-window" },
-                    { label: i18n("Sem extensões"), flag: "--disable-extensions" }
-                ]
-                delegate: Controls.Button {
-                    text: modelData.label
-                    checkable: true
-                    checked: ParamUtils.hasFlag(customField.text, modelData.flag)
-                    onClicked: customField.text = ParamUtils.toggle(customField.text, modelData.flag)
+                Repeater {
+                    model: [
+                        { label: qsTranslate("WebAppStation", "Maximizado"), flag: "--start-maximized" },
+                        { label: qsTranslate("WebAppStation", "Tela cheia"), flag: "--start-fullscreen" },
+                        { label: qsTranslate("WebAppStation", "Nova janela"), flag: "--new-window" },
+                        { label: qsTranslate("WebAppStation", "Sem extensões"), flag: "--disable-extensions" }
+                    ]
+                    delegate: Controls.Button {
+                        text: modelData.label
+                        checkable: true
+                        checked: ParamUtils.hasFlag(customField.text, modelData.flag)
+                        onClicked: customField.text = ParamUtils.toggle(customField.text, modelData.flag)
+                    }
                 }
             }
-        }
 
-        // Espaço extra para o scroll não colar no fim
-        Item {
-            Layout.fillWidth: true
-            Layout.preferredHeight: Kirigami.Units.gridUnit
+            Item {
+                Layout.fillWidth: true
+                Layout.preferredHeight: 20
+            }
         }
     }
 }

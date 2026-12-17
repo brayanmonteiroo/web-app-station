@@ -2,51 +2,49 @@
 import QtQuick
 import QtQuick.Controls as Controls
 import QtQuick.Layouts
-import org.kde.kirigami as Kirigami
 
-/** Título da página + hambúrguer com cor do ThemeService (na toolbar, não overlay). */
-Item {
+/** Barra superior padrão (Qt Quick Controls 2 puro): menu + título + ações à direita. */
+Controls.ToolBar {
     id: root
     property string text: ""
-
-    Layout.fillWidth: true
-    Layout.minimumWidth: 0
-    Layout.maximumWidth: row.implicitWidth
-    implicitWidth: Math.ceil(row.implicitWidth)
-    implicitHeight: Math.ceil(row.implicitHeight)
+    property var appWindow: null
+    default property alias actionsContent: actionsRow.data
 
     RowLayout {
-        id: row
         anchors.fill: parent
-        spacing: Kirigami.Units.smallSpacing
+        anchors.leftMargin: 6
+        anchors.rightMargin: 6
+        spacing: 6
 
         Controls.ToolButton {
             id: menuBtn
-            flat: true
             display: Controls.AbstractButton.IconOnly
-            Layout.preferredWidth: Kirigami.Units.iconSizes.medium
-                + Kirigami.Units.smallSpacing
-            Layout.preferredHeight: Layout.preferredWidth
             icon.name: "application-menu-symbolic"
             icon.color: App.themeService.textColor
-            icon.width: Kirigami.Units.iconSizes.smallMedium
-            icon.height: Kirigami.Units.iconSizes.smallMedium
-            Accessible.name: i18n("Menu")
+            Accessible.name: qsTranslate("WebAppStation", "Menu")
+            Controls.ToolTip.visible: hovered
+            Controls.ToolTip.text: qsTranslate("WebAppStation", "Menu")
             onClicked: {
-                const win = applicationWindow()
-                if (win && typeof win.openAppMenu === "function") {
-                    win.openAppMenu(menuBtn)
+                if (root.appWindow && typeof root.appWindow.openAppMenu === "function") {
+                    root.appWindow.openAppMenu(menuBtn)
                 }
             }
         }
 
-        Kirigami.Heading {
+        Controls.Label {
             Layout.fillWidth: true
             Layout.minimumWidth: 0
             text: root.text
+            font.pixelSize: 16
+            font.bold: true
             maximumLineCount: 1
             elide: Text.ElideRight
             textFormat: Text.PlainText
+        }
+
+        RowLayout {
+            id: actionsRow
+            spacing: 4
         }
     }
 }

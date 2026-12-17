@@ -452,6 +452,7 @@ void ProfileService::deleteProfiles(const QString &codename)
     wipe(QDir(Paths::firefoxSnapProfilesDir()).filePath(codename));
     wipe(QDir(Paths::chromiumProfilesDir()).filePath(codename));
     wipe(QDir(Paths::librewolfFlatpakProfilesDir()).filePath(codename));
+    wipe(QDir(Paths::waterfoxFlatpakProfilesDir()).filePath(codename));
     wipe(QDir(Paths::floorpFlatpakProfilesDir()).filePath(codename));
 
     QFile::remove(Paths::hicolorAppIconPath(codename));

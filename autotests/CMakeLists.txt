@@ -13,9 +13,6 @@ function(webappstation_add_test name)
             Qt6::Test
             Qt6::Network
             Qt6::Concurrent
-            KF6::I18n
-            KF6::CoreAddons
-            KF6::ConfigCore
     )
     add_test(NAME ${name} COMMAND ${name})
     set_tests_properties(${name} PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
@@ -43,12 +40,10 @@ target_link_libraries(tst_appcontroller
         webappstation-app
         Qt6::Core
         Qt6::Gui
+        Qt6::Widgets
         Qt6::Test
         Qt6::Network
         Qt6::Concurrent
-        KF6::I18n
-        KF6::CoreAddons
-        KF6::ConfigCore
 )
 add_test(NAME tst_appcontroller COMMAND tst_appcontroller)
 set_tests_properties(tst_appcontroller PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")

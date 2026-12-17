@@ -89,6 +89,7 @@ public:
     Q_INVOKABLE void refresh();
     Q_INVOKABLE QString normalizeUrl(const QString &url) const;
     Q_INVOKABLE int browserIndexForName(const QString &name) const;
+    Q_INVOKABLE QString pickIconFile() const;
 
 Q_SIGNALS:
     void browsersChanged();
