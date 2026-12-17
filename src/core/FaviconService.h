@@ -21,6 +21,7 @@ public:
     Q_INVOKABLE void selectIcon(const QString &path);
 
     [[nodiscard]] QString selectedPath() const { return m_selectedPath; }
+    [[nodiscard]] static QStringList extractHtmlIconCandidates(const QString &html);
 
 Q_SIGNALS:
     void busyChanged();

@@ -137,6 +137,7 @@ void ensureUserHicolorAppIcon()
         + QStringLiteral("/icons/hicolor/256x256/apps");
     QDir().mkpath(iconsDir);
     const QString embedded = QStringLiteral(":/icons/org.kde.webappstation.png");
+    // Fallback de ícone em ~/.local/share/icons/hicolor.
     for (const QString &name : {QStringLiteral("webappstation.png"),
                                 QStringLiteral("org.kde.webappstation.png")}) {
         const QString dest = QDir(iconsDir).filePath(name);
@@ -151,15 +152,46 @@ void ensureUserHicolorAppIcon()
     }
 }
 
+/**
+ * Descobre o basename do .desktop instalado que representa o app
+ * (ex.: Gear Lever cria "estação_de_aplicativos_web.desktop" com
+ * StartupWMClass=webappstation). KWin (barra de título) e xdg-desktop-portal
+ * procuram literalmente "<app_id>.desktop" no Wayland.
+ */
+QString resolveDesktopFileName()
+{
+    const QStringList appDirs =
+        QStandardPaths::standardLocations(QStandardPaths::ApplicationsLocation);
+    for (const QString &dirPath : appDirs) {
+        const QDir dir(dirPath);
+        if (!dir.exists()) {
+            continue;
+        }
+        const QStringList entries =
+            dir.entryList({QStringLiteral("*.desktop")}, QDir::Files);
+        for (const QString &fileName : entries) {
+            QFile f(dir.filePath(fileName));
+            if (!f.open(QIODevice::ReadOnly | QIODevice::Text)) {
+                continue;
+            }
+            const QByteArray raw = f.readAll();
+            if (raw.contains("StartupWMClass=webappstation")) {
+                return QFileInfo(fileName).completeBaseName();
+            }
+        }
+    }
+    return QStringLiteral("org.kde.webappstation");
+}
+
 } // namespace
 
 int main(int argc, char *argv[])
 {
     LocaleService::applyFromConfigEarly();
 
-    // Wayland app_id ↔ StartupWMClass=webappstation (Gear Lever / .desktop).
+    // Wayland app_id ↔ .desktop real (Gear Lever ou instalação padrão).
     // Deve ser chamado antes do QApplication (exigência do Qt Wayland).
-    QGuiApplication::setDesktopFileName(QStringLiteral("webappstation"));
+    QGuiApplication::setDesktopFileName(resolveDesktopFileName());
 
     QApplication app(argc, argv);
     QCoreApplication::setApplicationName(QStringLiteral("webappstation"));
@@ -194,6 +226,7 @@ int main(int argc, char *argv[])
     for (QObject *obj : engine.rootObjects()) {
         if (auto *win = qobject_cast<QQuickWindow *>(obj)) {
             win->setIcon(appIcon);
+            win->show();
         }
     }
 

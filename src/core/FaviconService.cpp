@@ -15,6 +15,8 @@
 #include <QNetworkRequest>
 #include <QRegularExpression>
 #include <QSet>
+#include <QSslCertificate>
+#include <QSslConfiguration>
 #include <QTemporaryFile>
 #include <QUrl>
 #include <QtConcurrent>
@@ -23,15 +25,46 @@
 
 namespace {
 
-constexpr int kHttpTimeoutMs = 4000;
+constexpr int kHttpTimeoutMs = 5000;
+
+QSslConfiguration systemSslConfig()
+{
+    QSslConfiguration cfg = QSslConfiguration::defaultConfiguration();
+    if (!cfg.caCertificates().isEmpty()) {
+        return cfg;
+    }
+    // AppImage buildado no Fedora 40 usa OPENSSLDIR=/etc/pki/tls; no Debian,
+    // Ubuntu e Tuxedo OS os CAs ficam em /etc/ssl/certs/ca-certificates.crt.
+    static const QStringList caPaths = {
+        QStringLiteral("/etc/ssl/certs/ca-certificates.crt"),
+        QStringLiteral("/etc/pki/tls/certs/ca-bundle.crt"),
+        QStringLiteral("/etc/pki/ca-trust/extracted/pem/tls-ca-bundle.pem"),
+        QStringLiteral("/etc/ssl/ca-bundle.pem"),
+    };
+    for (const QString &path : caPaths) {
+        if (!QFileInfo::exists(path)) {
+            continue;
+        }
+        const QList<QSslCertificate> certs =
+            QSslCertificate::fromPath(path, QSsl::Pem);
+        if (!certs.isEmpty()) {
+            cfg.setCaCertificates(certs);
+            break;
+        }
+    }
+    return cfg;
+}
 
 QNetworkRequest makeRequest(const QUrl &url)
 {
     QNetworkRequest req(url);
     req.setTransferTimeout(kHttpTimeoutMs);
+    req.setAttribute(QNetworkRequest::RedirectPolicyAttribute,
+                     QNetworkRequest::NoLessSafeRedirectPolicy);
+    req.setSslConfiguration(systemSslConfig());
     req.setHeader(
         QNetworkRequest::UserAgentHeader,
-        QStringLiteral("Mozilla/5.0 (X11; Linux x86_64) WebAppStation/1.0"));
+        QStringLiteral("Mozilla/5.0 (X11; Linux x86_64) WebAppStation/1.1"));
     return req;
 }
 
@@ -54,7 +87,9 @@ QString extractAttr(const QString &tag, const QString &attrName)
     return m.captured(3);
 }
 
-QStringList extractHtmlIconCandidates(const QString &html)
+} // namespace
+
+QStringList FaviconService::extractHtmlIconCandidates(const QString &html)
 {
     QStringList out;
 
@@ -102,8 +137,6 @@ QStringList extractHtmlIconCandidates(const QString &html)
 
     return out;
 }
-
-} // namespace
 
 FaviconService::FaviconService(QObject *parent)
     : QObject(parent)
@@ -235,7 +268,8 @@ void FaviconService::findIcons(const QString &url)
         }
         reply->deleteLater();
 
-        QStringList candidates = extractHtmlIconCandidates(html);
+        QStringList candidates =
+            FaviconService::extractHtmlIconCandidates(html);
         candidates.append(QStringLiteral("/favicon.ico"));
         candidates.append(
             QStringLiteral("https://www.google.com/s2/favicons?sz=64&domain=%1")

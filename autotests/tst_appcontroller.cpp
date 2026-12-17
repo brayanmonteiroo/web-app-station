@@ -200,6 +200,80 @@ private Q_SLOTS:
         QVERIFY(desktopText.contains(QStringLiteral("--profile ")));
     }
 
+    void launch_actually_executes_browser_with_clean_env()
+    {
+        // Sobrescreve o Chromium fake com um script que grava env + args num marker.
+        const QString marker = m_home.homePath() + QStringLiteral("/launched.txt");
+        QFile::remove(marker);
+        QFile script(m_home.fakeChromiumPath());
+        QVERIFY(script.open(QIODevice::WriteOnly | QIODevice::Truncate));
+        script.write(
+            QStringLiteral("#!/bin/sh\n"
+                           "printf 'APPDIR=%s\\nLD=%s\\nARGS=%s\\n' "
+                           "\"$APPDIR\" \"$LD_LIBRARY_PATH\" \"$*\" > \"%1.tmp\"\n"
+                           "mv \"%1.tmp\" \"%1\"\n")
+                .arg(marker)
+                .toUtf8());
+        script.close();
+        script.setPermissions(QFileDevice::ReadOwner | QFileDevice::WriteOwner
+                              | QFileDevice::ExeOwner);
+
+        AppController app;
+        const int chromiumIdx =
+            app.browserIndexForName(TempHome::fakeBrowserName());
+        QVERIFY(chromiumIdx >= 0);
+
+        QVariantMap payload;
+        payload.insert(QStringLiteral("name"), QStringLiteral("LaunchTest"));
+        payload.insert(QStringLiteral("description"), QString());
+        payload.insert(QStringLiteral("url"),
+                       QStringLiteral("https://launch.example.com"));
+        payload.insert(QStringLiteral("icon"),
+                       QStringLiteral("org.kde.webappstation"));
+        payload.insert(QStringLiteral("category"), QStringLiteral("Network"));
+        payload.insert(QStringLiteral("browserIndex"), chromiumIdx);
+        payload.insert(QStringLiteral("customParameters"), QString());
+        payload.insert(QStringLiteral("isolateProfile"), false);
+        payload.insert(QStringLiteral("navbar"), false);
+        payload.insert(QStringLiteral("privateWindow"), false);
+        QVERIFY(app.createWebApp(payload));
+
+        // Simula execução dentro de um AppImage com LD_LIBRARY_PATH do AppDir.
+        qputenv("APPDIR", "/tmp/fake-appdir");
+        qputenv("LD_LIBRARY_PATH", "/tmp/fake-appdir/usr/lib");
+        qputenv("WEBAPPSTATION_ORIG_LD_LIBRARY_PATH", "");
+        QVERIFY(app.launchWebApp(0));
+        qunsetenv("APPDIR");
+        qunsetenv("LD_LIBRARY_PATH");
+        qunsetenv("WEBAPPSTATION_ORIG_LD_LIBRARY_PATH");
+
+        QTRY_VERIFY_WITH_TIMEOUT(QFile::exists(marker), 3000);
+        QFile out(marker);
+        QVERIFY(out.open(QIODevice::ReadOnly | QIODevice::Text));
+        const QString text = QString::fromUtf8(out.readAll());
+        QVERIFY(text.contains(QStringLiteral("APPDIR=\n")));
+        QVERIFY(text.contains(QStringLiteral("LD=\n")));
+        QVERIFY(text.contains(
+            QStringLiteral("--app=https://launch.example.com")));
+    }
+
+    void favicon_html_extraction_covers_all_tag_formats()
+    {
+        const QString html = QStringLiteral(
+            "<head>"
+            "<link href=\"/apple.png\" rel=\"apple-touch-icon\">"
+            "<link rel=\"shortcut icon\" href=\"/short.ico\">"
+            "<meta name=\"msapplication-TileImage\" content=\"/tile.png\">"
+            "<meta property=\"og:image\" content=\"https://cdn.example.com/og.png\">"
+            "</head>");
+        const QStringList icons =
+            FaviconService::extractHtmlIconCandidates(html);
+        QVERIFY(icons.contains(QStringLiteral("/apple.png")));
+        QVERIFY(icons.contains(QStringLiteral("/short.ico")));
+        QVERIFY(icons.contains(QStringLiteral("/tile.png")));
+        QVERIFY(icons.contains(QStringLiteral("https://cdn.example.com/og.png")));
+    }
+
     void favicon_guess_theme_icon_ignores_missing_icons()
     {
         FaviconService fav;

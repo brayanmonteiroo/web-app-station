@@ -6,6 +6,7 @@
 #include "WebApp.h"
 
 #include <QObject>
+#include <QProcessEnvironment>
 #include <QVariantList>
 
 class WebAppManager : public QObject
@@ -45,6 +46,7 @@ public:
 
     [[nodiscard]] static QString normalizeUrl(const QString &url);
     [[nodiscard]] static QString makeCodename(const QString &name);
+    [[nodiscard]] static QProcessEnvironment cleanHostEnvironment();
 
 private:
     BrowserDetector m_detector;

@@ -534,12 +534,29 @@ cat > "$APPDIR/AppRun" << 'EOF'
 HERE="$(dirname "$(readlink -f "$0")")"
 export APPDIR="${APPDIR:-$HERE}"
 export PATH="${HERE}/usr/bin:${PATH}"
+# Preserva LD_LIBRARY_PATH do host para lançar navegadores sem libs do AppImage.
+export WEBAPPSTATION_ORIG_LD_LIBRARY_PATH="${LD_LIBRARY_PATH:-}"
 # Somente libs do AppImage — nunca misturar com LD_LIBRARY_PATH do host.
 export LD_LIBRARY_PATH="${HERE}/usr/lib"
 export QT_PLUGIN_PATH="${HERE}/usr/plugins"
 export QML2_IMPORT_PATH="${HERE}/usr/qml:${HERE}/usr/lib/qml"
 export QML_IMPORT_PATH="$QML2_IMPORT_PATH"
 export XDG_DATA_DIRS="${HERE}/usr/share${XDG_DATA_DIRS:+:$XDG_DATA_DIRS}"
+# OpenSSL do Fedora 40 procura CAs em /etc/pki/tls; Debian/Ubuntu/Tuxedo usam /etc/ssl/certs.
+if [[ -z "${SSL_CERT_FILE:-}" ]]; then
+  for ca in /etc/ssl/certs/ca-certificates.crt \
+            /etc/pki/tls/certs/ca-bundle.crt \
+            /etc/pki/ca-trust/extracted/pem/tls-ca-bundle.pem \
+            /etc/ssl/ca-bundle.pem; do
+    if [[ -f "$ca" ]]; then
+      export SSL_CERT_FILE="$ca"
+      break
+    fi
+  done
+fi
+if [[ -z "${SSL_CERT_DIR:-}" && -d /etc/ssl/certs ]]; then
+  export SSL_CERT_DIR="/etc/ssl/certs"
+fi
 # Estilo único portátil (Qt 6 puro, sem KDE/Plasma).
 export QT_QUICK_CONTROLS_STYLE="${QT_QUICK_CONTROLS_STYLE:-Fusion}"
 unset QT_ROOT_PATH

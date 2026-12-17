@@ -6,7 +6,7 @@ import WebAppStation
 
 Controls.ApplicationWindow {
     id: root
-    visible: true
+    visible: false
     title: qsTranslate("WebAppStation", "Aplicativos Web")
     minimumWidth: 500
     minimumHeight: 420

@@ -243,6 +243,50 @@ bool WebAppManager::deleteWebApp(const WebApp &app)
     return true;
 }
 
+QProcessEnvironment WebAppManager::cleanHostEnvironment()
+{
+    QProcessEnvironment env = QProcessEnvironment::systemEnvironment();
+    const QString appDir = env.value(QStringLiteral("APPDIR"));
+
+    if (env.contains(QStringLiteral("WEBAPPSTATION_ORIG_LD_LIBRARY_PATH"))) {
+        const QString orig =
+            env.value(QStringLiteral("WEBAPPSTATION_ORIG_LD_LIBRARY_PATH"));
+        if (orig.isEmpty()) {
+            env.remove(QStringLiteral("LD_LIBRARY_PATH"));
+        } else {
+            env.insert(QStringLiteral("LD_LIBRARY_PATH"), orig);
+        }
+        env.remove(QStringLiteral("WEBAPPSTATION_ORIG_LD_LIBRARY_PATH"));
+    } else if (!appDir.isEmpty()
+               && env.contains(QStringLiteral("LD_LIBRARY_PATH"))) {
+        const QStringList parts =
+            env.value(QStringLiteral("LD_LIBRARY_PATH"))
+                .split(QLatin1Char(':'), Qt::SkipEmptyParts);
+        QStringList kept;
+        for (const QString &p : parts) {
+            if (!p.startsWith(appDir)) {
+                kept.append(p);
+            }
+        }
+        if (kept.isEmpty()) {
+            env.remove(QStringLiteral("LD_LIBRARY_PATH"));
+        } else {
+            env.insert(QStringLiteral("LD_LIBRARY_PATH"),
+                       kept.join(QLatin1Char(':')));
+        }
+    }
+
+    if (!appDir.isEmpty()) {
+        env.remove(QStringLiteral("QT_PLUGIN_PATH"));
+        env.remove(QStringLiteral("QML_IMPORT_PATH"));
+        env.remove(QStringLiteral("QML2_IMPORT_PATH"));
+        env.remove(QStringLiteral("QT_QUICK_CONTROLS_STYLE"));
+        env.remove(QStringLiteral("APPDIR"));
+        env.remove(QStringLiteral("APPIMAGE"));
+    }
+    return env;
+}
+
 bool WebAppManager::launchWebApp(const WebApp &app)
 {
     // Regenera o Exec a partir dos metadados — evita falha se o .desktop
@@ -267,13 +311,12 @@ bool WebAppManager::launchWebApp(const WebApp &app)
         return false;
     }
 
-    // Preferir gio launch: o Plasma associa a janela ao .desktop (ícone).
-    if (QFileInfo::exists(app.path())
-        && QProcess::startDetached(QStringLiteral("gio"),
-                                   {QStringLiteral("launch"), app.path()})) {
-        return true;
-    }
-
-    return QProcess::startDetached(QStringLiteral("/bin/sh"),
-                                   {QStringLiteral("-c"), exec});
+    // Executa diretamente /bin/sh -c <exec> com ambiente do host limpo
+    // (evita LD_LIBRARY_PATH do AppImage quebrar o navegador e evita falhas
+    // silenciosas de gio launch em .desktop sem bit +x).
+    QProcess proc;
+    proc.setProgram(QStringLiteral("/bin/sh"));
+    proc.setArguments({QStringLiteral("-c"), exec});
+    proc.setProcessEnvironment(cleanHostEnvironment());
+    return proc.startDetached();
 }
