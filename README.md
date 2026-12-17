@@ -13,7 +13,7 @@ O Web App Station cria atalhos no menu de aplicativos que abrem um site em janel
 - Parâmetros extras do navegador (ex.: `--start-maximized`)
 - Ícone do tema ou busca de favicon online
 - Categorias do menu (Web, Internet, Jogos, Escritório, etc.)
-- Interface em **português brasileiro** (idioma nativo); inglês via menu **Idioma** (e KI18n)
+- Interface em **português brasileiro** (idioma nativo); inglês via menu **Idioma** (traduções Qt / `QTranslator`)
 - Distribuição via **AppImage**, com verificação de atualizações pela própria aplicação
 
 Os Web Apps ficam em `~/.local/share/applications/` como arquivos `.desktop`. Ícones e perfis ficam em `~/.local/share/web-app-station/`.
@@ -22,32 +22,29 @@ Os Web Apps ficam em `~/.local/share/applications/` como arquivos `.desktop`. Í
 
 - Linux (qualquer DE/WM: KDE, GNOME, Hyprland, etc. — AppImage é DE-agnóstico)
 - CMake 3.22+, Ninja, compilador C++20
-- Qt 6 e KDE Frameworks 6 **só para build** (Kirigami, I18n, CoreAddons, Config, IconThemes)
-- Runtime do AppImage: **não** exige KF/Plasma/Kirigami instalados no host
+- Qt 6 puro **só para build** (Core, Gui, Qml, Quick, QuickControls2, Network, Concurrent, Widgets, DBus, LinguistTools) — sem KDE Frameworks
+- Runtime do AppImage: **não** exige Qt, KF nem Plasma instalados no host (o Qt vai dentro do AppDir)
 
 ## Build (Fedora)
 
 ```bash
-sudo dnf install cmake ninja-build gcc-c++ extra-cmake-modules \
-  qt6-qtbase-devel qt6-qtdeclarative-devel \
-  kf6-kirigami-devel kf6-ki18n-devel kf6-kcoreaddons-devel \
-  kf6-kconfig-devel kf6-kiconthemes-devel kf6-qqc2-desktop-style \
-  kf6-kirigami kf6-breeze-icons zsync
+sudo dnf install cmake ninja-build gcc-c++ \
+  qt6-qtbase-devel qt6-qtdeclarative-devel qt6-qttools-devel zsync
 
 git clone https://github.com/brayanmonteiroo/web-app-station.git
 cd web-app-station
 
 cmake -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
 cmake --build build
-./build/bin/webappstation
+./build/src/webappstation
 ```
 
-O executável fica em `<diretório-de-build>/bin/webappstation`. Se a pasta `build/` estiver ocupada ou com permissão errada (ex.: build anterior via Docker), use outro diretório, por exemplo `build-agent`:
+O executável fica em `<diretório-de-build>/src/webappstation`. Se a pasta `build/` estiver ocupada ou com permissão errada (ex.: build anterior via Docker), use outro diretório, por exemplo `build-agent`:
 
 ```bash
 cmake -B build-agent -G Ninja -DCMAKE_BUILD_TYPE=Release
 cmake --build build-agent
-./build-agent/bin/webappstation
+./build-agent/src/webappstation
 ```
 
 ## Testes
@@ -84,7 +81,7 @@ Artefatos:
 - `WebAppStation-<versão>-x86_64.AppImage`
 - `WebAppStation-<versão>-x86_64.AppImage.zsync`
 
-O pacote é **self-contained**: Qt, Kirigami e KF necessários vão dentro do AppDir; o AppRun usa `LD_LIBRARY_PATH` só do AppImage. A UI usa estilo **Fusion** (sem acoplar a Plasma/`org.kde.desktop`). Roda em KDE, GNOME, Hyprland e outros.
+O pacote é **self-contained**: o Qt 6 e as bibliotecas necessárias vão dentro do AppDir; o AppRun usa `LD_LIBRARY_PATH` só do AppImage. A UI usa estilo **Fusion** (sem acoplar a Plasma/`org.kde.desktop`). Roda em KDE, GNOME, Hyprland e outros.
 
 O AppImage é buildado no **Fedora 40** (glibc 2.39) para abrir em Ubuntu/Linux Mint/Zorin da família 24.04. Em Ubuntu/Mint/Zorin, se o duplo clique não abrir nada, no terminal:
 
@@ -97,7 +94,7 @@ sudo apt install libfuse2t64   # ou: libfuse2
 APPIMAGE_EXTRACT_AND_RUN=1 ./WebAppStation-*-x86_64.AppImage
 ```
 
-Em tags `v*`, o GitHub Actions (Fedora 40) publica a release, faz smoke sem `kf6-*`/`kirigami`/`plasma` e valida glibc num runner Ubuntu 24.04. Dentro do AppImage, o botão de atualização verifica e aplica a nova versão e pede para reiniciar.
+Em tags `v*`, o GitHub Actions (Fedora 40) publica a release, faz smoke test do AppImage e valida glibc num runner Ubuntu 24.04. Dentro do AppImage, o botão de atualização verifica e aplica a nova versão e pede para reiniciar.
 
 ## Licença
 
