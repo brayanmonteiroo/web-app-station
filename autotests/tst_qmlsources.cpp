@@ -87,6 +87,13 @@ private Q_SLOTS:
         QVERIFY(f.open(QIODevice::ReadOnly | QIODevice::Text));
         const QString content = QString::fromUtf8(f.readAll());
         QVERIFY(content.contains(QStringLiteral("StartupWMClass=webappstation")));
+
+        // Wayland app_id deve coincidir com StartupWMClass (Gear Lever / Plasma).
+        QFile mainCpp(QStringLiteral(SOURCE_DIR "/src/main.cpp"));
+        QVERIFY(mainCpp.open(QIODevice::ReadOnly | QIODevice::Text));
+        const QString mainText = QString::fromUtf8(mainCpp.readAll());
+        QVERIFY(mainText.contains(
+            QStringLiteral("setDesktopFileName(QStringLiteral(\"webappstation\"))")));
     }
 };
 

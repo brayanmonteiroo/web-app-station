@@ -130,15 +130,36 @@ void prependAppDirIconThemePath()
     }
 }
 
+void ensureUserHicolorAppIcon()
+{
+    const QString iconsDir =
+        QStandardPaths::writableLocation(QStandardPaths::GenericDataLocation)
+        + QStringLiteral("/icons/hicolor/256x256/apps");
+    QDir().mkpath(iconsDir);
+    const QString embedded = QStringLiteral(":/icons/org.kde.webappstation.png");
+    for (const QString &name : {QStringLiteral("webappstation.png"),
+                                QStringLiteral("org.kde.webappstation.png")}) {
+        const QString dest = QDir(iconsDir).filePath(name);
+        if (!QFile::exists(dest) && QFile::exists(embedded)) {
+            if (QFile::copy(embedded, dest)) {
+                QFile::setPermissions(
+                    dest,
+                    QFileDevice::ReadOwner | QFileDevice::WriteOwner
+                        | QFileDevice::ReadGroup | QFileDevice::ReadOther);
+            }
+        }
+    }
+}
+
 } // namespace
 
 int main(int argc, char *argv[])
 {
     LocaleService::applyFromConfigEarly();
 
-    // Wayland app_id ↔ .desktop (antes do QApplication, exigência Qt).
-    QGuiApplication::setDesktopFileName(
-        QStringLiteral("org.kde.webappstation"));
+    // Wayland app_id ↔ StartupWMClass=webappstation (Gear Lever / .desktop).
+    // Deve ser chamado antes do QApplication (exigência do Qt Wayland).
+    QGuiApplication::setDesktopFileName(QStringLiteral("webappstation"));
 
     QApplication app(argc, argv);
     QCoreApplication::setApplicationName(QStringLiteral("webappstation"));
@@ -150,6 +171,7 @@ int main(int argc, char *argv[])
 
     LocaleService::finishI18nSetup();
     prependAppDirIconThemePath();
+    ensureUserHicolorAppIcon();
 
     // Estilo único DE-agnóstico (Qt 6 puro, sem dependências KDE/Plasma).
     QQuickStyle::setStyle(QStringLiteral("Fusion"));
