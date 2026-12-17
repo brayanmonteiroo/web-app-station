@@ -22,6 +22,7 @@ public:
 
     [[nodiscard]] QString selectedPath() const { return m_selectedPath; }
     [[nodiscard]] static QStringList extractHtmlIconCandidates(const QString &html);
+    [[nodiscard]] static QByteArray fetchUrlWithCurl(const QString &url);
 
 Q_SIGNALS:
     void busyChanged();

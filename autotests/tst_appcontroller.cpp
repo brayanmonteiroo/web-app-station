@@ -257,6 +257,49 @@ private Q_SLOTS:
             QStringLiteral("--app=https://launch.example.com")));
     }
 
+    void favicon_curl_fallback_uses_clean_host_env()
+    {
+        const QString fakeBin = m_home.homePath() + QStringLiteral("/fake-bin");
+        QVERIFY(QDir().mkpath(fakeBin));
+        const QString marker =
+            m_home.homePath() + QStringLiteral("/curl-env.txt");
+        QFile::remove(marker);
+        const QString fakeCurl = fakeBin + QStringLiteral("/curl");
+        QFile f(fakeCurl);
+        QVERIFY(f.open(QIODevice::WriteOnly | QIODevice::Truncate));
+        f.write(
+            QStringLiteral("#!/bin/sh\n"
+                           "printf 'APPDIR=%s\\nLD=%s\\n' "
+                           "\"$APPDIR\" \"$LD_LIBRARY_PATH\" > \"%1\"\n"
+                           "printf 'FAKE_PNG_DATA'\n")
+                .arg(marker)
+                .toUtf8());
+        f.close();
+        f.setPermissions(QFileDevice::ReadOwner | QFileDevice::WriteOwner
+                         | QFileDevice::ExeOwner);
+
+        const QByteArray oldPath = qgetenv("PATH");
+        qputenv("PATH", fakeBin.toUtf8() + ":" + oldPath);
+        qputenv("APPDIR", "/tmp/fake-appdir");
+        qputenv("LD_LIBRARY_PATH", "/tmp/fake-appdir/usr/lib");
+        qputenv("WEBAPPSTATION_ORIG_LD_LIBRARY_PATH", "");
+
+        const QByteArray data = FaviconService::fetchUrlWithCurl(
+            QStringLiteral("https://example.com/favicon.ico"));
+
+        qputenv("PATH", oldPath);
+        qunsetenv("APPDIR");
+        qunsetenv("LD_LIBRARY_PATH");
+        qunsetenv("WEBAPPSTATION_ORIG_LD_LIBRARY_PATH");
+
+        QCOMPARE(data, QByteArrayLiteral("FAKE_PNG_DATA"));
+        QFile out(marker);
+        QVERIFY(out.open(QIODevice::ReadOnly | QIODevice::Text));
+        const QString envDump = QString::fromUtf8(out.readAll());
+        QVERIFY(envDump.contains(QStringLiteral("APPDIR=\n")));
+        QVERIFY(envDump.contains(QStringLiteral("LD=\n")));
+    }
+
     void favicon_html_extraction_covers_all_tag_formats()
     {
         const QString html = QStringLiteral(

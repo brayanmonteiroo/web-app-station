@@ -2,7 +2,9 @@
 #include "FaviconService.h"
 
 #include "Paths.h"
+#include "WebAppManager.h"
 
+#include <QDebug>
 #include <QDir>
 #include <QEventLoop>
 #include <QFile>
@@ -13,10 +15,12 @@
 #include <QNetworkAccessManager>
 #include <QNetworkReply>
 #include <QNetworkRequest>
+#include <QProcess>
 #include <QRegularExpression>
 #include <QSet>
 #include <QSslCertificate>
 #include <QSslConfiguration>
+#include <QSslSocket>
 #include <QTemporaryFile>
 #include <QUrl>
 #include <QtConcurrent>
@@ -228,6 +232,76 @@ void FaviconService::selectIcon(const QString &path)
     Q_EMIT iconSelected(path);
 }
 
+QByteArray FaviconService::fetchUrlWithCurl(const QString &url)
+{
+    QProcess proc;
+    proc.setProcessEnvironment(WebAppManager::cleanHostEnvironment());
+    proc.start(QStringLiteral("curl"),
+               {QStringLiteral("-fsSL"),
+                QStringLiteral("--max-time"),
+                QStringLiteral("5"),
+                QStringLiteral("--max-redirs"),
+                QStringLiteral("5"),
+                QStringLiteral("-A"),
+                QStringLiteral(
+                    "Mozilla/5.0 (X11; Linux x86_64) WebAppStation/1.1"),
+                url});
+    if (!proc.waitForStarted(2000)) {
+        qWarning() << "FaviconService: curl não disponível no host:"
+                   << proc.errorString();
+        return {};
+    }
+    if (!proc.waitForFinished(kHttpTimeoutMs + 2000)) {
+        proc.kill();
+        proc.waitForFinished(1000);
+        return {};
+    }
+    if (proc.exitStatus() != QProcess::NormalExit || proc.exitCode() != 0) {
+        const QByteArray err = proc.readAllStandardError().trimmed();
+        if (!err.isEmpty()) {
+            qWarning() << "FaviconService: curl falhou para" << url << ":"
+                       << err;
+        }
+        return {};
+    }
+    return proc.readAllStandardOutput();
+}
+
+namespace {
+
+QByteArray fetchUrlBytes(const QUrl &url, QNetworkAccessManager &nam)
+{
+    // Se o backend TLS do Qt falhou (ex.: OpenSSL do AppImage no Debian/Tuxedo),
+    // usa direto o curl do host com ambiente limpo (mesma abordagem do Mint).
+    const bool useQt =
+        url.scheme() != QLatin1String("https") || QSslSocket::supportsSsl();
+    if (useQt) {
+        QEventLoop loop;
+        QNetworkReply *reply = nam.get(makeRequest(url));
+        QObject::connect(reply, &QNetworkReply::finished, &loop,
+                         &QEventLoop::quit);
+        loop.exec();
+        const auto err = reply->error();
+        const QString errStr = reply->errorString();
+        QByteArray data;
+        if (err == QNetworkReply::NoError) {
+            data = reply->readAll();
+        }
+        reply->deleteLater();
+        if (err == QNetworkReply::NoError && !data.isEmpty()) {
+            return data;
+        }
+        if (err != QNetworkReply::NoError) {
+            qWarning() << "FaviconService: Qt Network falhou para"
+                       << url.toString() << ":" << errStr
+                       << "(tentando fallback via curl do host)";
+        }
+    }
+    return FaviconService::fetchUrlWithCurl(url.toString());
+}
+
+} // namespace
+
 void FaviconService::findIcons(const QString &url)
 {
     if (m_busy) {
@@ -256,17 +330,8 @@ void FaviconService::findIcons(const QString &url)
         }
 
         QNetworkAccessManager nam;
-        QEventLoop loop;
-        QNetworkReply *reply = nam.get(makeRequest(base));
-        QObject::connect(reply, &QNetworkReply::finished, &loop,
-                         &QEventLoop::quit);
-        loop.exec();
-
-        QString html;
-        if (reply->error() == QNetworkReply::NoError) {
-            html = QString::fromUtf8(reply->readAll());
-        }
-        reply->deleteLater();
+        const QByteArray htmlBytes = fetchUrlBytes(base, nam);
+        const QString html = QString::fromUtf8(htmlBytes);
 
         QStringList candidates =
             FaviconService::extractHtmlIconCandidates(html);
@@ -290,17 +355,10 @@ void FaviconService::findIcons(const QString &url)
             }
             seen.insert(link);
 
-            QNetworkReply *imgReply = nam.get(makeRequest(QUrl(link)));
-            QEventLoop imgLoop;
-            QObject::connect(imgReply, &QNetworkReply::finished, &imgLoop,
-                             &QEventLoop::quit);
-            imgLoop.exec();
-            if (imgReply->error() != QNetworkReply::NoError) {
-                imgReply->deleteLater();
+            const QByteArray data = fetchUrlBytes(QUrl(link), nam);
+            if (data.isEmpty()) {
                 continue;
             }
-            QByteArray data = imgReply->readAll();
-            imgReply->deleteLater();
 
             QImage image;
             if (!image.loadFromData(data)) {
